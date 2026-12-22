@@ -1,10 +1,11 @@
 import {test,expect} from '@playwright/test'
-test('daily page and offline reload',async({page,context})=>{
+test('daily page and offline reload',async({page,browserName,context})=>{
  await page.goto('/')
  await expect(page.getByRole('heading',{name:'今天想做什么'})).toBeVisible()
  await page.evaluate(async()=>{await navigator.serviceWorker.ready})
  await page.reload()
  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true)
+ if(browserName==='webkit')return // actual origin outage is required separately in CI
  await context.setOffline(true)
  await expect.poll(()=>page.evaluate(()=>navigator.onLine)).toBe(false)
  await page.reload({waitUntil:'domcontentloaded'})
