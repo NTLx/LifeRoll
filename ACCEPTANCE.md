@@ -9,7 +9,7 @@
 | A03 | e2e/appearance.spec.ts | 模拟真实跨日及旧详情 |
 | A04 | src/content/zodiac.ts | 三种资料切换端到端 |
 | A05–A06 | tests/acceptance-core.test.ts | 最终 CI |
-| A07–A10 | tests/domain.test.ts; tests/activities.test.ts; tests/constraints.test.ts; tests/tendency.test.ts | UI 时间账、结束时刻与主持切换 |
+| A07–A10 | tests/domain.test.ts; tests/activities.test.ts; tests/constraints.test.ts; tests/tendency.test.ts; tests/personal-window.test.ts; tests/time-safety.test.ts | UI 时间账、结束时刻与主持切换 |
 | A11–A13 | tests/activities.test.ts; tests/acceptance-core.test.ts; tests/constraints.test.ts | UI 旅行约束 |
 | A14 | tests/travel.test.ts | 固定返程及两地日期 UI |
 | A15 | tests/constraints.test.ts | 三主题端到端 |
@@ -17,8 +17,8 @@
 | A17 | e2e/visit.spec.ts | 问卜与择日同条件一致 |
 | A18 | tests/group-calendar.test.ts; tests/group-windows.test.ts | 同屏成员排列与时段输入 |
 | A19 | tests/acceptance-core.test.ts | 问卜 UI |
-| A20 | tests/journal.test.ts; e2e/storage.spec.ts | 四次反馈分母及删除后重算 |
-| A21 | tests/share-status.test.ts; e2e/smoke.spec.ts | 图片预览、取消及视觉检查 |
+| A20 | tests/journal.test.ts; tests/pinned-records.test.ts; e2e/storage.spec.ts | 四次反馈分母及删除后重算 |
+| A21 | tests/share-status.test.ts; e2e/smoke.spec.ts; e2e/share-preview.spec.ts | 图片视觉检查；最终候选复测 |
 | A22 | tests/worker.test.ts; e2e/outage.spec.ts | 跨日、真实升级坏包、反馈保留 |
 | A23 | e2e/storage-fallback.spec.ts; e2e/storage.spec.ts | 非法输入与空筛选端到端 |
 | A24 | e2e/layout.spec.ts; e2e/appearance.spec.ts | 读屏、200% 缩放、真机、完整操作流程 |
@@ -40,3 +40,7 @@
 - 所有 P0 验收项均有可复核证据；未实现或未执行项不得标记通过。
 - 仅在用户验收后合并 main、打 tag 和发布。
 - Vercel 实际部署及真机检查需要相应环境；GitHub CI 不能替代这些检查。
+
+## 中间验证记录
+
+- `98b56661`：Actions 51083069225 全部成功（含三浏览器分享预览及真实源站中断）。该证据不替代最终候选复测。
