@@ -56,3 +56,6 @@ jobs:
       - run: docker compose up -d --build --wait
       - run: curl -fsS http://localhost:8080/healthz.json
       - run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/assets/missing.js)" = 404
+
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:e2e
