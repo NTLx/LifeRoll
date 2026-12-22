@@ -64,3 +64,12 @@ jobs:
         env:
           LIFEROLL_OUTAGE: '1'
         run: npx playwright test e2e/outage.spec.ts --workers=1
+      - name: Verify Docker alternate port and rebuild
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: |
+          docker compose down
+          LIFEROLL_PORT=18080 docker compose up -d --build --wait
+          curl -fsS http://localhost:18080/healthz.json
+          curl -fsS http://localhost:18080/version.json > /tmp/docker-version.json
+          cmp dist/version.json /tmp/docker-version.json
+          LIFEROLL_PORT=18080 docker compose down
