@@ -34,7 +34,9 @@ jobs:
         if: ${{ hashFiles('package-lock.json') == '' }}
       - run: npm ci
       - name: Report dependency audit
-        run: npm audit --json > audit.json || true
+        run: |
+          npm audit --json > audit.json || true
+          node -e 'const a=require("./audit.json"); for(const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fix:v.fixAvailable,via:v.via}))'
       - uses: actions/upload-artifact@v4
         with:
           name: dependency-audit
