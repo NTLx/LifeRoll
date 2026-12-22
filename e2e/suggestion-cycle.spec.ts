@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 test('suggestion rotation preserves the public folio and synchronizes the first card',async({page})=>{
  await page.goto('/')
  await page.getByRole('button',{name:'桌游',exact:true}).click()
- await page.getByLabel('人数',{exact:true}).fill('4')
+ await page.getByLabel('参与人数',{exact:true}).fill('4')
  await page.getByLabel('可用分钟',{exact:true}).fill('120')
  const next=page.getByRole('button',{name:'换个建议',exact:true})
  await expect(next).toBeVisible()
