@@ -1,0 +1,42 @@
+# LifeRoll v1.0.0 验收矩阵
+
+依据 SPEC.md §16 与 PLAN.md 部署验收。此表是覆盖审计，不是通过证明。每项必须在最终候选 SHA 上核验；部分覆盖不得视为通过。
+
+| 编号 | 已有自动化证据入口 | 尚需核验或补齐 |
+|---|---|---|
+| A01 | tests/acceptance-core.test.ts | 新设备六主题 UI |
+| A02 | tests/daily.test.ts; e2e/appearance.spec.ts | 筛选顺序与完整签文一致性 |
+| A03 | e2e/appearance.spec.ts | 模拟真实跨日及旧详情 |
+| A04 | src/content/zodiac.ts | 三种资料切换端到端 |
+| A05–A06 | tests/acceptance-core.test.ts | 最终 CI |
+| A07–A10 | tests/domain.test.ts; tests/activities.test.ts; tests/constraints.test.ts; tests/tendency.test.ts | UI 时间账、结束时刻与主持切换 |
+| A11–A13 | tests/activities.test.ts; tests/acceptance-core.test.ts; tests/constraints.test.ts | UI 旅行约束 |
+| A14 | tests/travel.test.ts | 固定返程及两地日期 UI |
+| A15 | tests/constraints.test.ts | 三主题端到端 |
+| A16 | tests/group-calendar.test.ts | 列表与详情一致 |
+| A17 | e2e/visit.spec.ts | 问卜与择日同条件一致 |
+| A18 | tests/group-calendar.test.ts; tests/group-windows.test.ts | 同屏成员排列与时段输入 |
+| A19 | tests/acceptance-core.test.ts | 问卜 UI |
+| A20 | tests/journal.test.ts; e2e/storage.spec.ts | 四次反馈分母及删除后重算 |
+| A21 | tests/share-status.test.ts; e2e/smoke.spec.ts | 图片预览、取消及视觉检查 |
+| A22 | tests/worker.test.ts; e2e/outage.spec.ts | 跨日、真实升级坏包、反馈保留 |
+| A23 | e2e/storage-fallback.spec.ts; e2e/storage.spec.ts | 非法输入与空筛选端到端 |
+| A24 | e2e/layout.spec.ts; e2e/appearance.spec.ts | 读屏、200% 缩放、真机、完整操作流程 |
+
+| 编号 | 已有证据入口 | 尚需核验或补齐 |
+|---|---|---|
+| D01 | vercel.json; README.md | 实际 Vercel 一键部署 |
+| D02 | .github/workflows/ci.yml | 改端口、重建、ARM64 |
+| D03 | CI 确定性构建; e2e/security.spec.ts | 两端实际对照 |
+| D04 | 领域单元测试 | 两端结构化结果及页面对照 |
+| D05 | e2e/outage.spec.ts; manifest | HTTPS 真机安装及离线重开 |
+| D06 | tests/worker.test.ts | 七日版本冻结与迁移失败 |
+| D07 | tests/share-status.test.ts; e2e/storage.spec.ts | 网络与存储全量隐私审计 |
+| D08 | tests/worker.test.ts | 真实版本回退 |
+
+## 发布门禁
+
+- 最终候选 SHA 的依赖审计、类型检查、单元测试、构建、Docker、三浏览器 E2E 和真实源站中断测试全部成功。
+- 所有 P0 验收项均有可复核证据；未实现或未执行项不得标记通过。
+- 仅在用户验收后合并 main、打 tag 和发布。
+- Vercel 实际部署及真机检查需要相应环境；GitHub CI 不能替代这些检查。
