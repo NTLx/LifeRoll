@@ -49,7 +49,6 @@ const best=computed(()=>shared.value||expanded.value?results.value.find(x=>x.ver
 const expanded=ref(false),restToday=ref(false),suggestionCursor=ref(0)
 const feasibleResults=computed(()=>results.value.filter(x=>x.verdict.status==='feasible'))
 function nextSuggestion(){suggestionCursor.value=(suggestionCursor.value+1)%Math.max(1,feasibleResults.value.length)}
-watch(results,()=>{suggestionCursor.value=0})
 const visibleResults=computed(()=>{const all=results.value.filter(v=>!sharedActivity.value||v.activity.id===sharedActivity.value);if(expanded.value||shared.value)return all;const feasible=all.filter(x=>x.verdict.status==='feasible');return feasible.length?[...feasible.slice(suggestionCursor.value),...feasible.slice(0,suggestionCursor.value)].slice(0,3):all.slice(0,3)})
 watch([theme,date],()=>{expanded.value=false;restToday.value=false;suggestionCursor.value=0})
 const future=ref(Array.from({length:6},()=>({people:'' as number|'',minutes:'' as number|'',confirmed:false})))
@@ -114,6 +113,7 @@ async function markVisit(){
  const target=date.value,d=day(target),e=dailyContent(target)
  const initial={date:target,snapshot:{headline:e.headline,primary:d.primary,secondary:d.secondary,conflict:d.conflict,grade:d.grade,task:e.task,editorial:e}};if(temporaryStorage.value){journal.value=saveEntry(journal.value,initial,today());return}try{const state=await visit(initial,today(),epoch.value);journal.value=state.journal}catch{storageError.value=true}
 }
+watch(results,()=>{suggestionCursor.value=0})
 watch([storageReady,route,date,shared],()=>{void markVisit()})
 type InstallEvent=Event & {prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>}
 const installEvent=ref<InstallEvent|null>(null),installed=ref(false)
