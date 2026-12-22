@@ -30,8 +30,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --package-lock-only --ignore-scripts
-        if: ${{ hashFiles('package-lock.json') == '' }}
       - run: npm ci
       - name: Report dependency audit
         run: |
@@ -41,6 +39,8 @@ jobs:
         with:
           name: dependency-audit
           path: audit.json
+      - name: Enforce dependency security gate
+        run: npm audit --audit-level=moderate
       - run: npm run typecheck
       - run: npm run test:unit
       - run: npm run build
@@ -51,10 +51,6 @@ jobs:
           cmp /tmp/liferoll-version.json dist/version.json
           test -s dist/sw.js
           test -s dist/manifest.webmanifest
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bootstrap-lock
-          path: package-lock.json
       - run: docker compose up -d --build --wait
       - run: curl -fsS http://localhost:8080/healthz.json
       - run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/assets/missing.js)" = 404
