@@ -15,14 +15,17 @@ export function instant(m:Moment):number{
 export function elapsed(start:Moment,end:Moment){const n=instant(end)-instant(start);if(n<0)throw RangeError('end before start');return n}
 export type {TravelLimits} from './travelLimits'
 import {checkTravelLimits,type TravelLimits} from './travelLimits'
-export interface Segment {cost?:number;currency?:string;walkingMinutes?:number;accessible?:boolean;id:string;start:Moment;end:Moment;fixed?:boolean;required?:boolean;condition:'confirmed'|'unknown'|'blocked';activity?:Activity;main?:boolean;dependsOn?:string[]}
+export interface Segment {omitted?:boolean;cost?:number;currency?:string;walkingMinutes?:number;accessible?:boolean;id:string;start:Moment;end:Moment;fixed?:boolean;required?:boolean;condition:'confirmed'|'unknown'|'blocked';activity?:Activity;main?:boolean;dependsOn?:string[]}
 export function itinerary(segments:readonly Segment[],shift=0,core?:string,limits:TravelLimits={}){
  const issues:string[]=[],missing:string[]=[],paused:string[]=[],scores:{id:string;date:string;score:number}[]=[]
- if(!segments.length)missing.push('segments')
+ const omitted=segments.filter(s=>s.omitted&&s.required===false&&!s.fixed&&s.id!==core).map(s=>s.id)
+ const active=segments.filter(s=>!omitted.includes(s.id))
+ if(!active.length)missing.push('segments')
+ for(const s of active)if(s.omitted)issues.push(s.id+':required_segment')
  let previous=-Infinity
- const constraints=checkTravelLimits(segments,limits);missing.push(...constraints.missing);issues.push(...constraints.issues)
+ const constraints=checkTravelLimits(active,limits);missing.push(...constraints.missing);issues.push(...constraints.issues)
  const seen=new Set<string>()
- for(const s of segments){
+ for(const s of active){
  if(seen.has(s.id))throw RangeError('duplicate segment')
  if(s.condition==='blocked'||s.dependsOn?.some(id=>paused.includes(id)))paused.push(s.id)
  if(s.dependsOn?.some(id=>!seen.has(id)))issues.push(s.id+':dependency')
@@ -43,7 +46,7 @@ export function itinerary(segments:readonly Segment[],shift=0,core?:string,limit
  const daily=new Map<string,number>()
  for(const s of main)daily.set(s.date,Math.min(daily.get(s.date)??Infinity,s.score))
  const values=[...daily.values()]
- return {shift,status,issues,missing,paused,scores:status==='feasible'?scores:[],minimum:status==='feasible'&&values.length?Math.min(...values):null,total:status==='feasible'&&values.length?values.reduce((a,b)=>a+b,0):null}
+ return {shift,status,issues,missing,paused,omitted,scores:status==='feasible'?scores:[],minimum:status==='feasible'&&values.length?Math.min(...values):null,total:status==='feasible'&&values.length?values.reduce((a,b)=>a+b,0):null}
 }
 export function compareTrips(segments:readonly Segment[],shifts:readonly number[],core?:string,limits:TravelLimits={}){
  const results=shifts.map(shift=>itinerary(segments,shift,core,limits))
