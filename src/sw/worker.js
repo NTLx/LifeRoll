@@ -1,0 +1,12 @@
+const BUILD=__BUILD__, ASSETS=__ASSETS__, CACHE='liferoll-'+BUILD
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(CACHE)
+ try{for(const asset of ASSETS){const response=await fetch(asset.url,{cache:'reload'});if(!response.ok||response.type==='opaque')throw Error('asset unavailable');const digest=await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer());const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');if(hex!==asset.hash)throw Error('asset mismatch');await cache.put(asset.url,response)}}catch(e){await caches.delete(CACHE);throw e}
+})()))
+self.addEventListener('activate',event=>event.waitUntil(Promise.resolve()))
+self.addEventListener('fetch',event=>{
+ const url=new URL(event.request.url)
+ if(event.request.method!=='GET'||url.origin!==self.location.origin||['/healthz.json','/version.json','/sw.js'].includes(url.pathname))return
+ if(event.request.mode==='navigate'){event.respondWith(caches.open(CACHE).then(c=>c.match('/index.html')).then(r=>r||fetch(event.request)));return}
+ if(ASSETS.some(a=>a.url===url.pathname))event.respondWith(caches.open(CACHE).then(c=>c.match(url.pathname)).then(r=>r||fetch(event.request)))
+})
