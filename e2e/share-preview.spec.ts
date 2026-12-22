@@ -32,3 +32,23 @@ test('A21 image preview does not download before confirmation',async({page})=>{
  await expect(dialog).not.toBeVisible()
  expect(downloads).toBe(0)
 })
+
+test('A21 confirmed download is a valid PNG with expected dimensions',async({page})=>{
+ await page.goto('/')
+ await page.getByRole('button',{name:'保存分享图',exact:true}).first().click()
+ const dialog=page.getByRole('dialog',{name:'分享预览'})
+ await expect(dialog.getByRole('img')).toBeVisible()
+ const pending=page.waitForEvent('download')
+ await dialog.getByRole('button',{name:'保存图片',exact:true}).click()
+ const download=await pending
+ expect(download.suggestedFilename()).toMatch(/^LifeRoll-\d{4}-\d{2}-\d{2}\.png$/)
+ expect(await download.failure()).toBeNull()
+ const stream=await download.createReadStream()
+ const chunks:Buffer[]=[]
+ for await(const chunk of stream)chunks.push(Buffer.from(chunk))
+ const bytes=Buffer.concat(chunks)
+ expect(bytes.subarray(0,8).toString('hex')).toBe('89504e470d0a1a0a')
+ expect(bytes.readUInt32BE(16)).toBe(1080)
+ expect(bytes.readUInt32BE(20)).toBe(1440)
+ expect(bytes.subarray(-8).toString('hex')).toBe('49454e44ae426082')
+})
