@@ -21,6 +21,7 @@ export async function load(legacy:State):Promise<State>{
  })
 }
 export function persistEntry(entry:Entry,today:string,epoch:number){return mutate(s=>{if(s.recording===false||(s.epoch??0)!==epoch)throw Error('recording disabled or records changed');return {...s,journal:saveEntry(s.journal,{...s.journal[entry.date],...entry},today)}})}
+export function visit(entry:Entry,today:string,epoch:number){return mutate(s=>{if(s.recording===false||(s.epoch??0)!==epoch||s.journal[entry.date])return s;return {...s,journal:saveEntry(s.journal,entry,today)}})}
 export function persistProfile(zodiac:string){return mutate(s=>({...s,zodiac}))}
 export function clearRecords(date?:string){return mutate(s=>{const journal={...s.journal};if(date)delete journal[date];return {...s,journal:date?journal:{},epoch:(s.epoch??0)+1}})}
 export function setRecording(recording:boolean){return mutate(s=>({...s,recording,epoch:(s.epoch??0)+1}))}
