@@ -1,7 +1,8 @@
+import {checkTravelLimits,type TravelLimits,type TravelFacts} from './travelLimits'
 import {day,score,grade,type Style} from './day'
 import {earliest,normalize,type Window} from './windows'
 import type {Activity} from '../content/activities'
-export interface Context {windowUnconfirmed?:boolean;windows?:readonly Window[];people?:number;hostOutsidePlayers?:boolean;cooperativeOnly?:boolean;alone?:boolean;quietOnly?:boolean;indoorOnly?:boolean;audioAllowed?:boolean;allowedIds?:readonly string[];setup?:number;play?:number;cleanup?:number;minutes?:number;preference?:Style;zodiacPreference?:Style;rounds?:number;reset?:number;outbound?:number;inbound?:number;buffer?:number;transfer?:number;paused?:boolean;denied?:readonly string[];confirmed?:readonly string[]}
+export interface Context {travelLimits?:TravelLimits;travelFacts?:TravelFacts;windowUnconfirmed?:boolean;windows?:readonly Window[];people?:number;hostOutsidePlayers?:boolean;cooperativeOnly?:boolean;alone?:boolean;quietOnly?:boolean;indoorOnly?:boolean;audioAllowed?:boolean;allowedIds?:readonly string[];setup?:number;play?:number;cleanup?:number;minutes?:number;preference?:Style;zodiacPreference?:Style;rounds?:number;reset?:number;outbound?:number;inbound?:number;buffer?:number;transfer?:number;paused?:boolean;denied?:readonly string[];confirmed?:readonly string[]}
 export function verdict(date:string,a:Activity,c:Context){
  const missing:string[]=[],excluded:string[]=[]
  if(c.windowUnconfirmed)missing.push('window_confirmation')
@@ -9,7 +10,7 @@ export function verdict(date:string,a:Activity,c:Context){
  let minutes=a.minutes
  if(a.minPeople!==undefined){const n=check(c.people,'people',1)-(a.id==='B04'&&c.hostOutsidePlayers?1:0);if(c.people!==undefined&&(n<a.minPeople||n>(a.maxPeople??n)))excluded.push('people_range')}
  if(a.theme==='tabletop'){const rounds=check(c.rounds??1,'rounds',1);minutes=check(c.setup??a.setup??0,'setup')+rounds*check(c.play??a.play??0,'play',1)+(rounds>1?(rounds-1)*check(c.reset,'reset'):0)+check(c.cleanup??a.cleanup??0,'cleanup')}
- if(a.theme==='travel'){minutes+=check(c.outbound,'outbound')+check(c.inbound,'inbound')+check(c.buffer,'buffer')+(a.id==='T06'?check(c.transfer,'transfer'):0);if(!c.confirmed?.includes('travel_conditions'))missing.push('travel_conditions')}
+ if(a.theme==='travel'){const limits=checkTravelLimits([c.travelFacts??{}],c.travelLimits??{});missing.push(...limits.missing);excluded.push(...limits.issues);minutes+=check(c.outbound,'outbound')+check(c.inbound,'inbound')+check(c.buffer,'buffer')+(a.id==='T06'?check(c.transfer,'transfer'):0);if(!c.confirmed?.includes('travel_conditions'))missing.push('travel_conditions')}
  const requirements:Record<string,string[]>={B04:['host','speech','deception','elimination'],B03:['speech'],B05:['large_table','teacher'],B06:['competition'],B08:['competition'],B09:['saved_game','consent'],G07:['ranked'],W02:['collaboration'],S02:['consent'],S03:['consent'],E03:['consent']}
  for(const k of requirements[a.id]??[]){if(c.denied?.includes(k))excluded.push(k);else if(!c.confirmed?.includes(k))missing.push(k)}
  if(a.id==='B04'&&c.hostOutsidePlayers===false)excluded.push('host')
