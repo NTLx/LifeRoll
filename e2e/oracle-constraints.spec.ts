@@ -22,6 +22,6 @@ test('A15 independent work, solitude and no audio remain hard limits',async({pag
   const expand=page.getByRole('button',{name:'展开全部玩法与限制'})
   if(await expand.isVisible())await expand.click()
   if(activity)await expect(page.locator('article').filter({has:page.getByRole('heading',{name:activity,exact:true})})).toContainText('不适用')
-  else await expect(page.locator('article p').filter({hasText:/^限制：.*audio/}).first()).toBeVisible()
+  else await expect(page.locator('article p').filter({hasText:/^限制：.*不接受音频/}).first()).toBeVisible()
  }
 })

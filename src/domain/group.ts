@@ -19,6 +19,6 @@ export function groupRank(date:string,items:readonly Activity[],members:readonly
  const activityDate=slot?addDays(date,Math.floor(slot[0]/1440)):date
  const d=day(activityDate),base=score(d,activity.tags,activity.conflict),bonus=m>0&&2*k>m?1:0
  const n=(v.status==='feasible'||v.status==='pending')?(activity.conflict===d.conflict?Math.min(-1,base+bonus):base+bonus):null
- return {activity,verdict:{...v,score:n,grade:n===null?null:grade(n)},m,k,z,slot,activityDate}
+ return {activity,noOverlap:windows?.length===0,verdict:{...v,score:n,grade:n===null?null:grade(n)},m,k,z,slot,activityDate}
  }).sort((a,b)=>['feasible','pending','excluded','paused'].indexOf(a.verdict.status)-['feasible','pending','excluded','paused'].indexOf(b.verdict.status)||(b.verdict.score??-999)-(a.verdict.score??-999)||b.k-a.k||b.z-a.z||a.activity.id.localeCompare(b.activity.id))
 }

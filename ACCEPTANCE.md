@@ -9,18 +9,18 @@
 | A03 | e2e/appearance.spec.ts | e2e/daily-invariants.spec.ts；最终复测 |
 | A04 | src/content/zodiac.ts | e2e/daily-invariants.spec.ts；最终复测 |
 | A05–A06 | tests/acceptance-core.test.ts; tests/game-context.test.ts | 最终 CI |
-| A07–A10 | tests/domain.test.ts; tests/activities.test.ts; tests/constraints.test.ts; tests/tendency.test.ts; tests/personal-window.test.ts; tests/time-safety.test.ts; tests/game-context.test.ts | UI 时间账、结束时刻与主持切换 |
+| A07–A10 | e2e/tabletop-decisions.spec.ts; tests/domain.test.ts; tests/activities.test.ts; tests/constraints.test.ts; tests/tendency.test.ts; tests/personal-window.test.ts; tests/time-safety.test.ts; tests/game-context.test.ts | 核对时间账视觉与窄屏操作 |
 | A11–A13 | tests/activities.test.ts; tests/acceptance-core.test.ts; tests/constraints.test.ts; tests/travel-parity.test.ts; tests/travel-limits.test.ts; e2e/travel-limits.spec.ts | 最终浏览器复测 |
 | A14 | tests/travel.test.ts; tests/travel-optional.test.ts; tests/travel-limits.test.ts | 固定返程及两地日期 UI |
 | A15 | tests/constraints.test.ts | e2e/oracle-constraints.spec.ts；最终复测 |
-| A16 | tests/group-calendar.test.ts | 列表与详情一致 |
-| A17 | e2e/visit.spec.ts | 问卜与择日同条件一致 |
-| A18 | tests/group-calendar.test.ts; tests/group-windows.test.ts; tests/group-travel.test.ts; e2e/travel-limits.spec.ts | 同屏成员排列与时段输入 |
+| A16 | e2e/tabletop-decisions.spec.ts; tests/group-calendar.test.ts | 其他主题与逐日条件 |
+| A17 | e2e/tabletop-decisions.spec.ts; e2e/visit.spec.ts | 未来分享与多主题复测 |
+| A18 | e2e/tabletop-decisions.spec.ts; tests/group-calendar.test.ts; tests/group-windows.test.ts; tests/group-travel.test.ts; e2e/travel-limits.spec.ts | 真机同屏操作 |
 | A19 | tests/acceptance-core.test.ts | e2e/oracle-constraints.spec.ts；最终复测 |
 | A20 | tests/journal.test.ts; tests/pinned-records.test.ts; e2e/storage.spec.ts | 四次反馈分母及删除后重算 |
 | A21 | tests/share-status.test.ts; e2e/smoke.spec.ts; e2e/share-preview.spec.ts | 图片视觉检查；最终候选复测 |
 | A22 | tests/worker.test.ts; e2e/outage.spec.ts | 跨日、真实升级坏包、反馈保留 |
-| A23 | e2e/storage-fallback.spec.ts; e2e/storage.spec.ts | 非法输入与空筛选端到端 |
+| A23 | e2e/tabletop-decisions.spec.ts; e2e/storage-fallback.spec.ts; e2e/storage.spec.ts | 存储关闭、空间写满及恢复 |
 | A24 | e2e/layout.spec.ts; e2e/appearance.spec.ts | 读屏、200% 缩放、真机、完整操作流程 |
 
 | 编号 | 已有证据入口 | 尚需核验或补齐 |
@@ -52,4 +52,4 @@
 
 - `a62f38f8`：Actions [51094503260](https://github.com/NTLx/LifeRoll/actions/runs/51094503260) 全部成功，包括 AMD64、原生 ARM64、自定义端口重建、三浏览器与真实源站中断。关闭此前 CI 失败记录，但不替代后续候选验证。
 - `8253db68`：Actions 51098297471 三浏览器 E2E 已通过（含主题管理与参照时区），完整运行结果尚待核验。
-- 新增 `e2e/suggestion-cycle.spec.ts`：建议游标、标题、公共签稳定性及条件变更；待 CI。
+- `aaee7ca3` 的 [Actions 51107673264](https://github.com/NTLx/LifeRoll/actions/runs/51107673264) 已覆盖建议切换、标题、公共签稳定性和条件变更。65 项单元测试通过，三浏览器常规测试 75 项通过，另有 3 项停服用例在真实停服阶段全部通过。Docker 两种架构和自定义端口通过。
