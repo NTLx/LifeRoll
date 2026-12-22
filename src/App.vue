@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {ref,computed,onMounted,onUnmounted} from 'vue'
+import {load,persistEntry,persistProfile} from './platform/storage'
 import {dailyContent} from './content/daily'
 import {day,styles,type Style} from './domain/day'
 import {dateInZone} from './domain/calendar'
@@ -9,7 +10,7 @@ import {zodiacs} from './content/zodiac'
 import {searchDates} from './domain/dateSearch'
 import {publicLink,shareText,shareImage} from './platform/share'
 import {groupRank,type Member} from './domain/group'
-import {saveEntry,monthly,type Journal,type Entry} from './domain/journal'
+import {monthly,type Journal,type Entry} from './domain/journal'
 const pages=['今日','择日','合签','我的'],routes=['today','dates','group','me']
 const themes: {id:Theme;name:string}[]=[{id:'gaming',name:'电子游戏'},{id:'tabletop',name:'桌游'},{id:'travel',name:'旅行'},{id:'work',name:'工作'},{id:'social',name:'社交'},{id:'entertainment',name:'娱乐'}]
 const route=ref('today'),zone=Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -35,7 +36,8 @@ const groupResults=computed(()=>groupRank(date.value,candidates.value,members.va
 const journal=ref<Journal>({}),storageError=ref(false)
 const entry=computed(()=>journal.value[date.value])
 const report=computed(()=>monthly(journal.value,date.value.slice(0,7)))
-function record(patch:Partial<Entry>){if(shared.value)return;try{journal.value=saveEntry(journal.value,{...entry.value,...patch,date:date.value},today());localStorage.setItem('liferoll.journal',JSON.stringify(journal.value))}catch{storageError.value=true}}
+const storageReady=ref(false)
+async function record(patch:Partial<Entry>){if(shared.value||!storageReady.value)return;const target=date.value;try{const state=await persistEntry({...patch,date:target},today());journal.value=state.journal}catch{storageError.value=true}}
 function choose(id:string){if(entry.value?.activity&&entry.value.activity!==id&&!window.confirm('替换今天的主活动？'))return;record({activity:id,theme:theme.value})}
 const statuses={feasible:'可行',pending:'待确认',excluded:'不适用',paused:'暂停建议'}
 const labels:Record<string,string>={people:'人数',minutes:'可用时间',people_range:'人数不符',time_short:'时间不足',outbound:'去程',inbound:'返程',buffer:'机动时间',transfer:'点间移动',travel_conditions:'旅行条件',host:'主持',speech:'发言',deception:'欺骗',elimination:'淘汰',large_table:'大桌',teacher:'教学者',competition:'对抗',saved_game:'原存档',consent:'同伴同意',ranked:'排位',collaboration:'协作'}
@@ -46,9 +48,10 @@ function setDate(e:Event){const v=(e.target as HTMLInputElement).value;try{day(v
 function tick(){latest.value=today()}
 function changeTheme(t:Theme){theme.value=t;selected.value='';confirmed.value=[];denied.value=[];people.value='';minutes.value='';alone.value=false;quietOnly.value=false;audioAllowed.value=true;rounds.value=1;reset.value='';setup.value='';play.value='';cleanup.value=''}
 let timer:number|undefined
-onMounted(()=>{sync();window.addEventListener('hashchange',sync);window.addEventListener('focus',tick);timer=window.setInterval(tick,15000);try{zodiac.value=localStorage.getItem('liferoll.zodiac')??'';journal.value=JSON.parse(localStorage.getItem('liferoll.journal')??'{}')}catch{}})
+onMounted(()=>{sync();window.addEventListener('hashchange',sync);window.addEventListener('focus',tick);timer=window.setInterval(tick,15000);void restoreStorage()})
 onUnmounted(()=>{window.removeEventListener('hashchange',sync);window.removeEventListener('focus',tick);window.clearInterval(timer)})
-function saveProfile(){try{localStorage.setItem('liferoll.zodiac',zodiac.value)}catch{}}
+async function restoreStorage(){try{const state=await load({zodiac:localStorage.getItem('liferoll.zodiac')??'',journal:JSON.parse(localStorage.getItem('liferoll.journal')??'{}')});zodiac.value=state.zodiac;journal.value=state.journal;storageReady.value=true;localStorage.removeItem('liferoll.zodiac');localStorage.removeItem('liferoll.journal')}catch{storageError.value=true}}
+async function saveProfile(){if(!storageReady.value)return;try{await persistProfile(zodiac.value)}catch{storageError.value=true}}
 </script>
 <template>
 <header><span>闲历</span><small>LifeRoll / 日常游玩指南</small></header>
