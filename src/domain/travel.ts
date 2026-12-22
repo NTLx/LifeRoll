@@ -23,7 +23,8 @@ export function itinerary(segments:readonly Segment[],shift=0,core?:string,limit
  const active=segments.filter(s=>!omitted.includes(s.id))
  if(!active.length)missing.push('segments')
  for(const s of active)if(s.omitted)issues.push(s.id+':required_segment')
- let previous=-Infinity
+ const timeline:{id:string;start:Moment;end:Moment;fixed:boolean;minutes:number;gap:number|null}[]=[]
+ let previous=-Infinity,previousValid=false
  const constraints=checkTravelLimits(active,limits);missing.push(...constraints.missing);issues.push(...constraints.issues)
  const seen=new Set<string>()
  for(const s of active){
@@ -32,10 +33,14 @@ export function itinerary(segments:readonly Segment[],shift=0,core?:string,limit
  if(s.dependsOn?.some(id=>!seen.has(id)))issues.push(s.id+':dependency')
  if(s.condition==='unknown')missing.push(s.id+':conditions')
  const move=(m:Moment)=>s.fixed?m:{...m,date:addDays(m.date,shift)}
- const start=move(s.start),end=move(s.end)
- let a:number,b:number
- try{a=instant(start);b=instant(end)}catch{missing.push(s.id+':time');seen.add(s.id);continue}
+ let a:number,b:number,start:Moment,end:Moment
+ try{
+  start=move(s.start);end=move(s.end)
+  a=instant(start);b=instant(end)
+ }catch{missing.push(s.id+':time');seen.add(s.id);previousValid=false;continue}
+ if(b>=a)timeline.push({id:s.id,start,end,fixed:!!s.fixed,minutes:b-a,gap:previousValid?a-previous:null})
  if(a<previous||b<a||s.activity&&b-a<s.activity.minutes)issues.push(s.id+':timing')
+ previousValid=b>=a&&a>=previous
  previous=Math.max(previous,b)
  if(s.activity&&s.main)scores.push({id:s.id,date:start.date,score:score(day(start.date),s.activity.tags,s.activity.conflict)})
  seen.add(s.id)
@@ -47,7 +52,7 @@ export function itinerary(segments:readonly Segment[],shift=0,core?:string,limit
  const daily=new Map<string,number>()
  for(const s of main)daily.set(s.date,Math.min(daily.get(s.date)??Infinity,s.score))
  const values=[...daily.values()]
- return {shift,status,issues,missing,paused,omitted,scores:status==='feasible'?scores:[],minimum:status==='feasible'&&values.length?Math.min(...values):null,total:status==='feasible'&&values.length?values.reduce((a,b)=>a+b,0):null}
+ return {shift,status,timeline,issues,missing,paused,omitted,scores:status==='feasible'?scores:[],minimum:status==='feasible'&&values.length?Math.min(...values):null,total:status==='feasible'&&values.length?values.reduce((a,b)=>a+b,0):null}
 }
 export function compareTrips(segments:readonly Segment[],shifts:readonly number[],core?:string,limits:TravelLimits={}){
  const results=shifts.map(shift=>itinerary(segments,shift,core,limits))

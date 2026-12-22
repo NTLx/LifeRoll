@@ -131,7 +131,7 @@ test('A18: group scores survive permutation and disjoint windows suppress action
  await confirmed.check()
  const results=page.locator('article').filter({has:page.getByRole('heading',{name:/^合作(探案|拼图) ·/})})
  for(const order of [['合拍','合拍','轻装','不填'],['轻装','不填','合拍','合拍']]){
-  for(const [i,label] of order.entries())await members.nth(i).getByLabel('偏好',{exact:true}).selectOption({label})
+  for(const [i,label] of order.entries())await members.nth(i).getByRole('combobox',{name:'偏好',exact:true}).selectOption({label})
   await expect(results.locator('h3')).toHaveText(['合作探案 · 可行 · 大吉（4 分）','合作拼图 · 可行 · 大吉（2 分）'])
   await expect(results.first()).toContainText('3 人表达偏好，2 人合意')
   await expect(results.last()).toContainText('3 人表达偏好，3 人合意')
