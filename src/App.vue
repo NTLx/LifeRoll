@@ -76,7 +76,7 @@ async function share(id:string,kind:'text'|'link'|'image'){
  preview.value={kind,value,date:target};previewDialog.value?.showModal()
  }catch{shareNotice.value='无法生成分享预览'}
 }
-async function confirmPreview(){const p=preview.value;if(!p)return;try{if(p.kind==='image'){const a=document.createElement('a');a.href=p.value;a.download='LifeRoll-'+p.date+'.png';a.click();shareNotice.value='分享图已生成'}else{await navigator.clipboard.writeText(p.value);shareNotice.value='已复制'}if(preview.value===p)cancelPreview()}catch{shareNotice.value='复制失败，可手动选择预览文字'}}
+async function confirmPreview(){const p=preview.value;if(!p)return;try{if(p.kind==='image'){const a=document.createElement('a');a.href=p.value;a.download='LifeRoll-'+p.date+'.png';a.click();preview.value=null;previewDialog.value?.close();setTimeout(()=>URL.revokeObjectURL(p.value),1000);shareNotice.value='分享图已生成'}else{await navigator.clipboard.writeText(p.value);shareNotice.value='已复制'}if(preview.value===p)cancelPreview()}catch{shareNotice.value='复制失败，可手动选择预览文字'}}
 watch([date,theme,route],cancelPreview)
 
 function focusMain(){document.getElementById('main-content')?.focus()}
