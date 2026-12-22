@@ -1,5 +1,8 @@
+import {civilDay} from '../domain/day'
+import {zodiacs} from '../content/zodiac'
 import {saveEntry,type Entry,type Journal} from '../domain/journal'
 type State={journal:Journal;zodiac:string;recording?:boolean;epoch?:number}
+function sanitizeLegacy(legacy:State):State{const journal:Journal={};for(const [date,entry] of Object.entries(legacy.journal??{})){try{civilDay(date);if(entry&&typeof entry==='object'&&entry.date===date)journal[date]=entry}catch{}}return {journal,zodiac:zodiacs.some(z=>z.name===legacy.zodiac)?legacy.zodiac:''}}
 let connection:Promise<IDBDatabase>|undefined
 function open(){return connection??=new Promise<IDBDatabase>((resolve,reject)=>{const req=indexedDB.open('liferoll',1);req.onupgradeneeded=()=>req.result.createObjectStore('state');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('storage blocked'))})}
 async function mutate(fn:(state:State)=>State):Promise<State>{
@@ -16,7 +19,7 @@ export async function load(legacy:State):Promise<State>{
  const db=await open()
  return new Promise((resolve,reject)=>{
  const tx=db.transaction('state','readwrite'),store=tx.objectStore('state'),req=store.get('local');let state:State
- req.onsuccess=()=>{state=req.result??legacy;if(req.result===undefined)store.put(state,'local')}
+ req.onsuccess=()=>{state=req.result??sanitizeLegacy(legacy);if(req.result===undefined)store.put(state,'local')}
  tx.oncomplete=()=>resolve(state);tx.onabort=tx.onerror=()=>reject(tx.error)
  })
 }
