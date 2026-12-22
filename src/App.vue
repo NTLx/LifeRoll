@@ -58,16 +58,19 @@ async function share(id:string,kind:'text'|'link'|'image'){const x=results.value
 function setDate(e:Event){const v=(e.target as HTMLInputElement).value;try{day(v);date.value=v}catch{(e.target as HTMLInputElement).value=date.value}}
 function tick(){latest.value=today()}
 function changeTheme(t:Theme){theme.value=t;selected.value='';confirmed.value=[];denied.value=[];people.value='';minutes.value='';alone.value=false;quietOnly.value=false;audioAllowed.value=true;rounds.value=1;reset.value='';setup.value='';play.value='';cleanup.value=''}
+const updateReady=ref(false),offlineUnavailable=ref(false)
+const markUpdate=()=>{updateReady.value=true}
+const markOffline=()=>{offlineUnavailable.value=true}
 let timer:number|undefined
-onMounted(()=>{sync();window.addEventListener('hashchange',sync);window.addEventListener('focus',tick);timer=window.setInterval(tick,15000);void restoreStorage()})
-onUnmounted(()=>{window.removeEventListener('hashchange',sync);window.removeEventListener('focus',tick);window.clearInterval(timer)})
+onMounted(()=>{window.addEventListener('liferoll:update-ready',markUpdate);window.addEventListener('liferoll:offline-unavailable',markOffline);sync();window.addEventListener('hashchange',sync);window.addEventListener('focus',tick);timer=window.setInterval(tick,15000);void restoreStorage()})
+onUnmounted(()=>{window.removeEventListener('liferoll:update-ready',markUpdate);window.removeEventListener('liferoll:offline-unavailable',markOffline);window.removeEventListener('hashchange',sync);window.removeEventListener('focus',tick);window.clearInterval(timer)})
 async function restoreStorage(){try{const state=await load({zodiac:localStorage.getItem('liferoll.zodiac')??'',journal:JSON.parse(localStorage.getItem('liferoll.journal')??'{}')});zodiac.value=state.zodiac;journal.value=state.journal;recording.value=state.recording!==false;epoch.value=state.epoch??0;storageReady.value=true;localStorage.removeItem('liferoll.zodiac');localStorage.removeItem('liferoll.journal')}catch{storageError.value=true}}
 async function saveProfile(){if(!storageReady.value)return;try{await persistProfile(zodiac.value)}catch{storageError.value=true}}
 </script>
 <template>
 <header><span>闲历</span><small>LifeRoll / 日常游玩指南</small></header>
 <nav aria-label="主导航"><a v-for="(p,i) in pages" :key="p" :href="'/#/'+routes[i]" :aria-current="route===routes[i]?'page':undefined">{{p}}</a></nav>
-<main><p v-if="shareNotice" role="status">{{shareNotice}}</p>
+<main><p v-if="updateReady" role="status">新版本已下载。关闭所有闲历页面后重新打开即可更新，当前签文不会被强制替换。</p><p v-if="offlineUnavailable" role="status">离线缓存未能启用，仍可在线浏览。</p><p v-if="shareNotice" role="status">{{shareNotice}}</p>
 <button v-if="latest!==date" @click="date=latest">查看今日 {{latest}}</button>
 <section v-if="route==='today'||route==='dates'">
 <div class="folio"><div><label>参照日期 <input :value="date" @change="setDate" type="date" required></label><small>{{zone}}</small><h1>{{daily.primary}}<span class="stamp">{{daily.grade}}</span></h1><p>助兴 · {{daily.secondary}}　忌 · {{daily.conflict}}</p><h2>{{editorial.headline}}</h2><p>开运物：{{editorial.item}} · 幸运色：{{editorial.color}} · 幸运数字：{{editorial.number}}</p><p>隐藏任务：{{editorial.task}}</p></div><p v-if="profile&&!shared">{{profile.name}} · {{profile.role}}<br>{{daily.primary==='探路'?profile.note:'今日可尝试'+profile.role}}</p></div>
