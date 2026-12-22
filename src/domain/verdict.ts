@@ -2,7 +2,7 @@ import {checkTravelLimits,type TravelLimits,type TravelFacts} from './travelLimi
 import {day,score,grade,type Style} from './day'
 import {earliest,normalize,type Window} from './windows'
 import type {Activity} from '../content/activities'
-export interface Context {newcomers?:number;gamingDevice?:boolean;gamingNetwork?:boolean;gamingVoice?:boolean;gamingCompetitive?:boolean;gamingFrustrated?:boolean;travelLimits?:TravelLimits;travelFacts?:TravelFacts;windowUnconfirmed?:boolean;windows?:readonly Window[];people?:number;hostOutsidePlayers?:boolean;cooperativeOnly?:boolean;alone?:boolean;quietOnly?:boolean;indoorOnly?:boolean;audioAllowed?:boolean;allowedIds?:readonly string[];setup?:number;play?:number;cleanup?:number;minutes?:number;preference?:Style;zodiacPreference?:Style;rounds?:number;reset?:number;outbound?:number;inbound?:number;buffer?:number;transfer?:number;paused?:boolean;denied?:readonly string[];confirmed?:readonly string[]}
+export interface Context {mandatoryWork?:boolean;mandatoryMinutes?:number;newcomers?:number;gamingDevice?:boolean;gamingNetwork?:boolean;gamingVoice?:boolean;gamingCompetitive?:boolean;gamingFrustrated?:boolean;travelLimits?:TravelLimits;travelFacts?:TravelFacts;windowUnconfirmed?:boolean;windows?:readonly Window[];people?:number;hostOutsidePlayers?:boolean;cooperativeOnly?:boolean;alone?:boolean;quietOnly?:boolean;indoorOnly?:boolean;audioAllowed?:boolean;allowedIds?:readonly string[];setup?:number;play?:number;cleanup?:number;minutes?:number;preference?:Style;zodiacPreference?:Style;rounds?:number;reset?:number;outbound?:number;inbound?:number;buffer?:number;transfer?:number;paused?:boolean;denied?:readonly string[];confirmed?:readonly string[]}
 export function verdict(date:string,a:Activity,c:Context){
  const missing:string[]=[],excluded:string[]=[]
  if(c.windowUnconfirmed)missing.push('window_confirmation')
@@ -27,12 +27,13 @@ export function verdict(date:string,a:Activity,c:Context){
  const windows=c.windows===undefined?undefined:normalize(c.windows)
  const capacity=windows===undefined?c.minutes:Math.min(c.minutes??Infinity,Math.max(0,...windows.map(([a,b])=>b-a)))
  if(!Number.isSafeInteger(minutes)||minutes<0)excluded.push('duration_invalid')
- const available=check(capacity,'minutes')
+ const reserved=a.theme==='work'&&c.mandatoryWork?check(c.mandatoryMinutes,'mandatory_minutes'):0
+ const available=Math.max(0,check(capacity,'minutes')-reserved)
  const shortfall=capacity===undefined?0:Math.max(0,minutes-available)
  if(shortfall)excluded.push('time_short')
  const status: 'paused'|'excluded'|'pending'|'feasible'=c.paused?'paused':excluded.length?'excluded':missing.length?'pending':'feasible'
  const n=(status==='feasible'||status==='pending')?score(day(date),a.tags,a.conflict,c.preference):null
- return {id:a.id,status,minutes,shortfall,missing:[...new Set(missing)],excluded:[...new Set(excluded)],score:n,grade:n===null?null:grade(n),slot:status==='feasible'&&windows&&minutes>0?earliest(windows,minutes):null}
+ return {id:a.id,status,minutes,shortfall,missing:[...new Set(missing)],excluded:[...new Set(excluded)],score:n,grade:n===null?null:grade(n),slot:status==='feasible'&&windows&&minutes>0&&reserved===0?earliest(windows,minutes):null}
 }
 export function rank(date:string,items:readonly Activity[],c:Context){
  return items.map(a=>({activity:a,verdict:verdict(date,a,c)})).sort((a,b)=>{
