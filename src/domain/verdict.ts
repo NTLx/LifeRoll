@@ -8,7 +8,7 @@ export function verdict(date:string,a:Activity,c:Context){
  if(c.windowUnconfirmed)missing.push('window_confirmation')
  const check=(v:number|undefined,key:string,min=0)=>{if(v===undefined){missing.push(key);return 0}if(!Number.isSafeInteger(v)||v<min){excluded.push(key+'_invalid');return 0}return v}
  let minutes=a.minutes
- if(a.minPeople!==undefined){const n=check(c.people,'people',1)-(a.id==='B04'&&c.hostOutsidePlayers?1:0);if(c.people!==undefined&&(n<a.minPeople||n>(a.maxPeople??n)))excluded.push('people_range')}
+ if(a.minPeople!==undefined){const n=check(c.people,'people',1)-(a.id==='B04'&&c.hostOutsidePlayers?1:0);if(c.people!==undefined&&Number.isSafeInteger(c.people)&&c.people>=1&&(n<a.minPeople||n>(a.maxPeople??n)))excluded.push('people_range')}
  if(a.theme==='gaming'){if(c.gamingDevice===false)excluded.push('gaming_device');if(c.gamingNetwork===false&&a.id==='G07')excluded.push('gaming_network');if(c.gamingVoice===false&&a.id==='G05')missing.push('gaming_voice_alternative');if((c.gamingCompetitive===false||c.gamingFrustrated)&&['G05','G07'].includes(a.id))excluded.push('gaming_competition')}
  if(a.theme==='tabletop'&&c.newcomers!==undefined){if(!Number.isSafeInteger(c.newcomers)||c.newcomers<0||c.people!==undefined&&c.newcomers>c.people)excluded.push('newcomers_invalid');else if(c.people===undefined)missing.push('people')}
  if(a.theme==='tabletop'){const rounds=check(c.rounds??1,'rounds',1);minutes=check(c.setup??a.setup??0,'setup')+rounds*check(c.play??a.play??0,'play',1)+(rounds>1?(rounds-1)*check(c.reset,'reset'):0)+check(c.cleanup??a.cleanup??0,'cleanup')}
@@ -16,6 +16,7 @@ export function verdict(date:string,a:Activity,c:Context){
  const requirements:Record<string,string[]>={B04:['host','speech','deception','elimination'],B03:['speech'],B05:['large_table','teacher'],B06:['competition'],B08:['competition'],B09:['saved_game','consent'],G07:['ranked'],W02:['collaboration'],S02:['consent'],S03:['consent'],E03:['consent']}
  for(const k of requirements[a.id]??[]){if(c.denied?.includes(k))excluded.push(k);else if(!c.confirmed?.includes(k))missing.push(k)}
  if(a.id==='B04'&&c.hostOutsidePlayers===false)excluded.push('host')
+ if(a.id==='B04'&&c.hostOutsidePlayers===undefined)missing.push('host')
  if(a.theme==='travel'&&c.denied?.includes('travel_conditions'))excluded.push('travel_conditions')
  if(c.allowedIds&&!c.allowedIds.includes(a.id))excluded.push('not_available')
  if(c.cooperativeOnly&&a.theme==='tabletop'&&!['B01','B02','B09'].includes(a.id))excluded.push('cooperative_only')
@@ -25,12 +26,13 @@ export function verdict(date:string,a:Activity,c:Context){
  if(c.indoorOnly&&['T01','T04'].includes(a.id))excluded.push('indoor')
  const windows=c.windows===undefined?undefined:normalize(c.windows)
  const capacity=windows===undefined?c.minutes:Math.min(c.minutes??Infinity,Math.max(0,...windows.map(([a,b])=>b-a)))
+ if(!Number.isSafeInteger(minutes)||minutes<0)excluded.push('duration_invalid')
  const available=check(capacity,'minutes')
  const shortfall=capacity===undefined?0:Math.max(0,minutes-available)
  if(shortfall)excluded.push('time_short')
  const status: 'paused'|'excluded'|'pending'|'feasible'=c.paused?'paused':excluded.length?'excluded':missing.length?'pending':'feasible'
  const n=(status==='feasible'||status==='pending')?score(day(date),a.tags,a.conflict,c.preference):null
- return {id:a.id,status,minutes,shortfall,missing,excluded,score:n,grade:n===null?null:grade(n),slot:status==='feasible'&&windows&&minutes>0?earliest(windows,minutes):null}
+ return {id:a.id,status,minutes,shortfall,missing:[...new Set(missing)],excluded:[...new Set(excluded)],score:n,grade:n===null?null:grade(n),slot:status==='feasible'&&windows&&minutes>0?earliest(windows,minutes):null}
 }
 export function rank(date:string,items:readonly Activity[],c:Context){
  return items.map(a=>({activity:a,verdict:verdict(date,a,c)})).sort((a,b)=>{
