@@ -58,10 +58,11 @@ jobs:
       - run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/assets/missing.js)" = 404
 
       - run: npx playwright install --with-deps chromium firefox webkit
+        id: browsers
       - run: npm run test:e2e
 
       - name: Verify real origin outage across all browsers
-        if: always()
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         env:
           LIFEROLL_OUTAGE: '1'
         run: npx playwright test e2e/outage.spec.ts --workers=1
