@@ -1,0 +1,25 @@
+import {day,score,grade,type Style} from './day'
+import type {Activity} from '../content/activities'
+export interface Context {people?:number;minutes?:number;preference?:Style;zodiacPreference?:Style;rounds?:number;reset?:number;outbound?:number;inbound?:number;buffer?:number;transfer?:number;paused?:boolean;denied?:readonly string[];confirmed?:readonly string[]}
+export function verdict(date:string,a:Activity,c:Context){
+ const missing:string[]=[],excluded:string[]=[]
+ const check=(v:number|undefined,key:string,min=0)=>{if(v===undefined){missing.push(key);return 0}if(!Number.isSafeInteger(v)||v<min){excluded.push(key+'_invalid');return 0}return v}
+ let minutes=a.minutes
+ if(a.minPeople!==undefined){const n=check(c.people,'people',1);if(c.people!==undefined&&(n<a.minPeople||n>(a.maxPeople??n)))excluded.push('people_range')}
+ if(a.theme==='tabletop'){const rounds=check(c.rounds??1,'rounds',1);minutes=(a.setup??0)+rounds*(a.play??0)+(rounds>1?(rounds-1)*check(c.reset,'reset'):0)+(a.cleanup??0)}
+ if(a.theme==='travel'){minutes+=check(c.outbound,'outbound')+check(c.inbound,'inbound')+check(c.buffer,'buffer')+(a.id==='T06'?check(c.transfer,'transfer'):0);if(!c.confirmed?.includes('travel_conditions'))missing.push('travel_conditions')}
+ const requirements:Record<string,string[]>={B04:['host','speech','deception','elimination'],B03:['speech'],B05:['large_table','teacher'],B06:['competition'],B08:['competition'],B09:['saved_game','consent'],G07:['ranked'],W02:['collaboration'],S02:['consent'],S03:['consent'],E03:['consent']}
+ for(const k of requirements[a.id]??[]){if(c.denied?.includes(k))excluded.push(k);else if(!c.confirmed?.includes(k))missing.push(k)}
+ const available=check(c.minutes,'minutes')
+ const shortfall=c.minutes===undefined?0:Math.max(0,minutes-available)
+ if(shortfall)excluded.push('time_short')
+ const status=c.paused?'paused':excluded.length?'excluded':missing.length?'pending':'feasible'
+ const n=status==='feasible'?score(day(date),a.tags,a.conflict,c.preference):null
+ return {id:a.id,status,minutes,shortfall,missing,excluded,score:n,grade:n===null?null:grade(n)}
+}
+export function rank(date:string,items:readonly Activity[],c:Context){
+ return items.map(a=>({activity:a,verdict:verdict(date,a,c)})).sort((a,b)=>{
+ const order=['feasible','pending','excluded','paused']
+ return order.indexOf(a.verdict.status)-order.indexOf(b.verdict.status)||(b.verdict.score??-Infinity)-(a.verdict.score??-Infinity)||Number(b.activity.tags.includes(c.preference!))-Number(a.activity.tags.includes(c.preference!))||Number(b.activity.tags.includes(c.zodiacPreference!))-Number(a.activity.tags.includes(c.zodiacPreference!))||a.activity.id.localeCompare(b.activity.id)
+ })
+}
