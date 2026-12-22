@@ -1,7 +1,22 @@
 const BUILD=__BUILD__, ASSETS=__ASSETS__, CACHE='liferoll-'+BUILD
 self.addEventListener('install',event=>event.waitUntil((async()=>{
+ // Keep the small app shell in memory until the complete release is verified.
+ const verified=[]
+ for(const asset of ASSETS){
+  const response=await fetch(asset.url,{cache:'reload'})
+  if(!response.ok||response.type==='opaque'||response.redirected)throw Error('asset unavailable')
+  const digest=await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer())
+  const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
+  if(hex!==asset.hash)throw Error('asset mismatch')
+  verified.push([asset.url,response])
+ }
  const cache=await caches.open(CACHE)
- try{for(const asset of ASSETS){const response=await fetch(asset.url,{cache:'reload'});if(!response.ok||response.type==='opaque'||response.redirected)throw Error('asset unavailable');const digest=await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer());const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');if(hex!==asset.hash)throw Error('asset mismatch');await cache.put(asset.url,response)}}catch(e){await caches.delete(CACHE);throw e}
+ try{
+  for(const [url,response] of verified)await cache.put(url,response)
+ }catch(e){
+  await caches.delete(CACHE)
+  throw e
+ }
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('liferoll-')&&key!==CACHE)await caches.delete(key)
