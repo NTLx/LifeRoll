@@ -14,7 +14,7 @@ const result=computed(()=>compareTrips(segments.value,Array.from({length:Math.ma
 const status={feasible:'可行',pending:'待确认',excluded:'不适用',paused:'暂停建议'}
 function optionalNumber(e:Event){const v=(e.target as HTMLInputElement).value;return v===''?undefined:Number(v)}
 function setAccess(s:Segment,e:Event){const v=(e.target as HTMLSelectElement).value;s.accessible=v===''?undefined:v==='true'}
-function selectActivity(s:Segment,e:Event){s.activity=choices.find(a=>a.id===(e.target as HTMLSelectElement).value);s.main=Boolean(s.activity)}
+function selectActivity(s:Segment,e:Event){s.activity=choices.find(a=>a.id===(e.target as HTMLSelectElement).value);s.main=Boolean(s.activity);if(!s.activity&&core.value===s.id)core.value=''}
 </script>
 <template>
 <details><summary>多日旅行 · 行程已定 / 哪天走</summary>
@@ -24,13 +24,13 @@ function selectActivity(s:Segment,e:Event){s.activity=choices.find(a=>a.id===(e.
 <label>活动<select :value="s.activity?.id??''" @change="selectActivity(s,$event)"><option value="">交通 / 固定事项</option><option v-for="a in choices" :key="a.id" :value="a.id">{{a.name}}</option></select></label>
 <div v-for="(m,j) in [s.start,s.end]" :key="j" class="fields"><strong>{{j===0?'开始':'结束'}}</strong><label>当地日期<input v-model="m.date" type="date"></label><label>当地时间<input v-model="m.time" type="time"></label><label>时区<input v-model="m.zone"></label><label>UTC 偏移<input v-model="m.offset" placeholder="+08:00"></label></div>
 <div class="fields"><label>本段费用<input type="number" min="0" :value="s.cost??''" @input="s.cost=optionalNumber($event)"></label><label>本段币种<input :value="s.currency??''" @input="s.currency=($event.target as HTMLInputElement).value.trim().toUpperCase()"></label><label>本段步行分钟<input type="number" min="0" :value="s.walkingMinutes??''" @input="s.walkingMinutes=optionalNumber($event)"></label><label>无障碍通行<select :value="s.accessible===undefined?'':String(s.accessible)" @change="setAccess(s,$event)"><option value="">待核对</option><option value="true">满足</option><option value="false">不满足</option></select></label></div><label>现实条件<select v-model="s.condition"><option value="unknown">待核对</option><option value="confirmed">已确认</option><option value="blocked">受阻 / 预警</option></select></label>
-<label><input v-model="s.fixed" type="checkbox">固定时刻，不随出发日移动</label>
-<label><input type="checkbox" :checked="s.required!==false" @change="s.required=($event.target as HTMLInputElement).checked;if(s.required)s.omitted=false">必需行程段</label><label v-if="s.required===false&&!s.fixed&&core!==s.id"><input type="checkbox" v-model="s.omitted">本次比较主动舍弃此段</label><label v-if="s.activity"><input v-model="s.main" type="checkbox">当日主活动</label>
+<label><input v-model="s.fixed" @change="if(s.fixed)s.omitted=false" type="checkbox">固定时刻，不随出发日移动</label>
+<label><input type="checkbox" :checked="s.required!==false" @change="s.required=($event.target as HTMLInputElement).checked;if(s.required)s.omitted=false">必需行程段</label><label v-if="s.required===false&&!s.fixed&&core!==s.id"><input type="checkbox" v-model="s.omitted">本次比较主动舍弃此段</label><label v-if="s.activity"><input v-model="s.main" @change="if(!s.main&&core===s.id)core=''" type="checkbox">当日主活动</label>
 <label v-if="i>0">依赖前序行程<select v-model="s.dependsOn" multiple><option v-for="(p,k) in segments.slice(0,i)" :key="p.id" :value="p.id">行程 {{k+1}}</option></select></label>
 <button @click="segments.splice(i,1);if(core===s.id)core=''">删除此段</button>
 </article>
 <button @click="add">添加行程</button>
-<template v-if="segments.length"><div class="fields"><label>比较出发日数<input v-model.number="shifts" type="number" min="1" max="7"></label><label>核心活动<select v-model="core"><option value="">按每日主活动比较</option><option v-for="s in segments.filter(x=>x.activity&&x.main)" :key="s.id" :value="s.id">{{s.activity?.name}}</option></select></label></div>
+<template v-if="segments.length"><div class="fields"><label>比较出发日数<input v-model.number="shifts" type="number" min="1" max="7"></label><label>核心活动<select v-model="core" @change="segments.forEach(s=>{if(s.id===core)s.omitted=false})"><option value="">按每日主活动比较</option><option v-for="s in segments.filter(x=>x.activity&&x.main&&!x.omitted)" :key="s.id" :value="s.id">{{s.activity?.name}}</option></select></label></div>
 <p v-if="!result.recommended.length&&result.results.some(r=>r.status==='feasible')">仅列可行日期，不生成全程吉凶。</p><p v-if="result.recommended.length">首选：整体平移 {{result.recommended[0].shift}} 天（固定事项不变）</p>
 <article v-for="r in result.results" :key="r.shift"><h3>平移 {{r.shift}} 天 · {{status[r.status as keyof typeof status]}}</h3><p v-if="r.minimum!==null">最低分 {{r.minimum}} · 总分 {{r.total}}</p><p v-for="s in r.scores" :key="s.id">{{s.date}} · {{s.score}} 分</p><p v-if="r.omitted.length">主动舍弃：{{r.omitted.join('、')}}</p><p v-if="r.issues.length">冲突：{{r.issues.join('、')}}</p><p v-if="r.missing.length">待核对：{{r.missing.join('、')}}</p><p v-if="r.paused.length">暂停：{{r.paused.join('、')}}</p></article>
 </template></details>
