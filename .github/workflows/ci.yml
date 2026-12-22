@@ -33,9 +33,22 @@ jobs:
       - run: npm install --package-lock-only --ignore-scripts
         if: ${{ hashFiles('package-lock.json') == '' }}
       - run: npm ci
+      - name: Report dependency audit
+        run: npm audit --json > audit.json || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: audit.json
       - run: npm run typecheck
       - run: npm run test:unit
       - run: npm run build
+      - name: Verify deterministic release
+        run: |
+          cp dist/version.json /tmp/liferoll-version.json
+          npm run build
+          cmp /tmp/liferoll-version.json dist/version.json
+          test -s dist/sw.js
+          test -s dist/manifest.webmanifest
       - uses: actions/upload-artifact@v4
         with:
           name: bootstrap-lock
