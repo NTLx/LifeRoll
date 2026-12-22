@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import {ref,computed} from 'vue'
+import {activities} from './content/activities'
+import {compareTrips,type Segment,type Moment} from './domain/travel'
+const props=defineProps<{date:string;zone:string}>()
+const choices=activities.filter(a=>a.theme==='travel')
+const moment=(time:string):Moment=>({date:props.date,time,zone:props.zone,offset:''})
+const segments=ref<Segment[]>([])
+let sequence=0
+function add(){segments.value.push({id:'segment-'+(++sequence),start:moment('09:00'),end:moment('10:00'),condition:'unknown',required:true})}
+const shifts=ref(3),core=ref('')
+const result=computed(()=>compareTrips(segments.value,Array.from({length:Math.max(1,Math.min(7,Number(shifts.value)||1))},(_,i)=>i),core.value||undefined))
+const status={feasible:'可行',pending:'待确认',excluded:'不适用',paused:'暂停建议'}
+function selectActivity(s:Segment,e:Event){s.activity=choices.find(a=>a.id===(e.target as HTMLSelectElement).value);s.main=Boolean(s.activity)}
+</script>
+<template>
+<details><summary>多日旅行 · 行程已定 / 哪天走</summary>
+<p>按顺序填写交通、活动及预约。时区使用 IANA 名称（如 Asia/Shanghai），偏移使用 +08:00 格式；跨日请填写实际当地日期。签文不预测交通或安全。</p>
+<article v-for="(s,i) in segments" :key="s.id">
+<h3>行程 {{i+1}}</h3>
+<label>活动<select :value="s.activity?.id??''" @change="selectActivity(s,$event)"><option value="">交通 / 固定事项</option><option v-for="a in choices" :key="a.id" :value="a.id">{{a.name}}</option></select></label>
+<div v-for="(m,j) in [s.start,s.end]" :key="j" class="fields"><strong>{{j===0?'开始':'结束'}}</strong><label>当地日期<input v-model="m.date" type="date"></label><label>当地时间<input v-model="m.time" type="time"></label><label>时区<input v-model="m.zone"></label><label>UTC 偏移<input v-model="m.offset" placeholder="+08:00"></label></div>
+<label>现实条件<select v-model="s.condition"><option value="unknown">待核对</option><option value="confirmed">已确认</option><option value="blocked">受阻 / 预警</option></select></label>
+<label><input v-model="s.fixed" type="checkbox">固定时刻，不随出发日移动</label>
+<label v-if="s.activity"><input v-model="s.main" type="checkbox">当日主活动</label>
+<label v-if="i>0">依赖前序行程<select v-model="s.dependsOn" multiple><option v-for="(p,k) in segments.slice(0,i)" :key="p.id" :value="p.id">行程 {{k+1}}</option></select></label>
+<button @click="segments.splice(i,1);if(core===s.id)core=''">删除此段</button>
+</article>
+<button @click="add">添加行程</button>
+<template v-if="segments.length"><div class="fields"><label>比较出发日数<input v-model.number="shifts" type="number" min="1" max="7"></label><label>核心活动<select v-model="core"><option value="">按每日主活动比较</option><option v-for="s in segments.filter(x=>x.activity&&x.main)" :key="s.id" :value="s.id">{{s.activity?.name}}</option></select></label></div>
+<p v-if="result.recommended.length">首选：整体平移 {{result.recommended[0].shift}} 天（固定事项不变）</p>
+<article v-for="r in result.results" :key="r.shift"><h3>平移 {{r.shift}} 天 · {{status[r.status as keyof typeof status]}}</h3><p v-if="r.minimum!==null">最低分 {{r.minimum}} · 总分 {{r.total}}</p><p v-for="s in r.scores" :key="s.id">{{s.date}} · {{s.score}} 分</p><p v-if="r.issues.length">冲突：{{r.issues.join('、')}}</p><p v-if="r.missing.length">待核对：{{r.missing.join('、')}}</p><p v-if="r.paused.length">暂停：{{r.paused.join('、')}}</p></article>
+</template></details>
+</template>
