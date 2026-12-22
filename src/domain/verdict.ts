@@ -1,6 +1,7 @@
 import {day,score,grade,type Style} from './day'
+import {earliest,normalize,type Window} from './windows'
 import type {Activity} from '../content/activities'
-export interface Context {people?:number;hostOutsidePlayers?:boolean;cooperativeOnly?:boolean;alone?:boolean;quietOnly?:boolean;indoorOnly?:boolean;audioAllowed?:boolean;allowedIds?:readonly string[];setup?:number;play?:number;cleanup?:number;minutes?:number;preference?:Style;zodiacPreference?:Style;rounds?:number;reset?:number;outbound?:number;inbound?:number;buffer?:number;transfer?:number;paused?:boolean;denied?:readonly string[];confirmed?:readonly string[]}
+export interface Context {windows?:readonly Window[];people?:number;hostOutsidePlayers?:boolean;cooperativeOnly?:boolean;alone?:boolean;quietOnly?:boolean;indoorOnly?:boolean;audioAllowed?:boolean;allowedIds?:readonly string[];setup?:number;play?:number;cleanup?:number;minutes?:number;preference?:Style;zodiacPreference?:Style;rounds?:number;reset?:number;outbound?:number;inbound?:number;buffer?:number;transfer?:number;paused?:boolean;denied?:readonly string[];confirmed?:readonly string[]}
 export function verdict(date:string,a:Activity,c:Context){
  const missing:string[]=[],excluded:string[]=[]
  const check=(v:number|undefined,key:string,min=0)=>{if(v===undefined){missing.push(key);return 0}if(!Number.isSafeInteger(v)||v<min){excluded.push(key+'_invalid');return 0}return v}
@@ -18,12 +19,14 @@ export function verdict(date:string,a:Activity,c:Context){
  if(c.audioAllowed===false&&['E01','E04'].includes(a.id))excluded.push('audio')
  if(c.quietOnly&&['B03','B04','E04'].includes(a.id))excluded.push('quiet')
  if(c.indoorOnly&&['T01','T04'].includes(a.id))excluded.push('indoor')
- const available=check(c.minutes,'minutes')
- const shortfall=c.minutes===undefined?0:Math.max(0,minutes-available)
+ const windows=c.windows===undefined?undefined:normalize(c.windows)
+ const capacity=windows===undefined?c.minutes:Math.min(c.minutes??Infinity,Math.max(0,...windows.map(([a,b])=>b-a)))
+ const available=check(capacity,'minutes')
+ const shortfall=capacity===undefined?0:Math.max(0,minutes-available)
  if(shortfall)excluded.push('time_short')
  const status: 'paused'|'excluded'|'pending'|'feasible'=c.paused?'paused':excluded.length?'excluded':missing.length?'pending':'feasible'
  const n=(status==='feasible'||status==='pending')?score(day(date),a.tags,a.conflict,c.preference):null
- return {id:a.id,status,minutes,shortfall,missing,excluded,score:n,grade:n===null?null:grade(n)}
+ return {id:a.id,status,minutes,shortfall,missing,excluded,score:n,grade:n===null?null:grade(n),slot:status==='feasible'&&windows&&minutes>0?earliest(windows,minutes):null}
 }
 export function rank(date:string,items:readonly Activity[],c:Context){
  return items.map(a=>({activity:a,verdict:verdict(date,a,c)})).sort((a,b)=>{
