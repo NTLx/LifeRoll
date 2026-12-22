@@ -18,6 +18,7 @@ import {checkTravelLimits,type TravelLimits} from './travelLimits'
 export interface Segment {omitted?:boolean;cost?:number;currency?:string;walkingMinutes?:number;accessible?:boolean;id:string;start:Moment;end:Moment;fixed?:boolean;required?:boolean;condition:'confirmed'|'unknown'|'blocked';activity?:Activity;main?:boolean;dependsOn?:string[]}
 export function itinerary(segments:readonly Segment[],shift=0,core?:string,limits:TravelLimits={}){
  const issues:string[]=[],missing:string[]=[],paused:string[]=[],scores:{id:string;date:string;score:number}[]=[]
+ if(new Set(segments.map(s=>s.id)).size!==segments.length)throw RangeError('duplicate segment')
  const omitted=segments.filter(s=>s.omitted&&s.required===false&&!s.fixed&&s.id!==core).map(s=>s.id)
  const active=segments.filter(s=>!omitted.includes(s.id))
  if(!active.length)missing.push('segments')
