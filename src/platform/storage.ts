@@ -1,5 +1,5 @@
 import {saveEntry,type Entry,type Journal} from '../domain/journal'
-type State={journal:Journal;zodiac:string}
+type State={journal:Journal;zodiac:string;recording?:boolean;epoch?:number}
 let connection:Promise<IDBDatabase>|undefined
 function open(){return connection??=new Promise<IDBDatabase>((resolve,reject)=>{const req=indexedDB.open('liferoll',1);req.onupgradeneeded=()=>req.result.createObjectStore('state');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('storage blocked'))})}
 async function mutate(fn:(state:State)=>State):Promise<State>{
@@ -12,7 +12,6 @@ async function mutate(fn:(state:State)=>State):Promise<State>{
  tx.onabort=tx.onerror=()=>reject(tx.error??Error('storage transaction failed'))
  })
 }
-export function initialize(legacy:State){return mutate(s=>s)}
 export async function load(legacy:State):Promise<State>{
  const db=await open()
  return new Promise((resolve,reject)=>{
@@ -21,5 +20,7 @@ export async function load(legacy:State):Promise<State>{
  tx.oncomplete=()=>resolve(state);tx.onabort=tx.onerror=()=>reject(tx.error)
  })
 }
-export function persistEntry(entry:Entry,today:string){return mutate(s=>({...s,journal:saveEntry(s.journal,{...s.journal[entry.date],...entry},today)}))}
+export function persistEntry(entry:Entry,today:string,epoch:number){return mutate(s=>{if(s.recording===false||(s.epoch??0)!==epoch)throw Error('recording disabled or records changed');return {...s,journal:saveEntry(s.journal,{...s.journal[entry.date],...entry},today)}})}
 export function persistProfile(zodiac:string){return mutate(s=>({...s,zodiac}))}
+export function clearRecords(date?:string){return mutate(s=>{const journal={...s.journal};if(date)delete journal[date];return {...s,journal:date?journal:{},epoch:(s.epoch??0)+1}})}
+export function setRecording(recording:boolean){return mutate(s=>({...s,recording,epoch:(s.epoch??0)+1}))}
