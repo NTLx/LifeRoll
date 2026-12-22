@@ -60,8 +60,8 @@ jobs:
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
 
-      - name: Diagnose real origin outage in WebKit
+      - name: Verify real origin outage across all browsers
         if: always()
         env:
           LIFEROLL_OUTAGE: '1'
-        run: npx playwright test e2e/outage.spec.ts --project=webkit --workers=1
+        run: npx playwright test e2e/outage.spec.ts --workers=1
