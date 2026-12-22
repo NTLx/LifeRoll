@@ -4,19 +4,19 @@
 
 | 编号 | 已有自动化证据入口 | 尚需核验或补齐 |
 |---|---|---|
-| A01 | tests/acceptance-core.test.ts | 新设备六主题 UI |
+| A01 | tests/acceptance-core.test.ts | e2e/daily-invariants.spec.ts；最终复测 |
 | A02 | tests/daily.test.ts; e2e/appearance.spec.ts | 筛选顺序与完整签文一致性 |
-| A03 | e2e/appearance.spec.ts | 模拟真实跨日及旧详情 |
-| A04 | src/content/zodiac.ts | 三种资料切换端到端 |
+| A03 | e2e/appearance.spec.ts | e2e/daily-invariants.spec.ts；最终复测 |
+| A04 | src/content/zodiac.ts | e2e/daily-invariants.spec.ts；最终复测 |
 | A05–A06 | tests/acceptance-core.test.ts; tests/game-context.test.ts | 最终 CI |
 | A07–A10 | tests/domain.test.ts; tests/activities.test.ts; tests/constraints.test.ts; tests/tendency.test.ts; tests/personal-window.test.ts; tests/time-safety.test.ts; tests/game-context.test.ts | UI 时间账、结束时刻与主持切换 |
 | A11–A13 | tests/activities.test.ts; tests/acceptance-core.test.ts; tests/constraints.test.ts; tests/travel-parity.test.ts; tests/travel-limits.test.ts; e2e/travel-limits.spec.ts | 最终浏览器复测 |
 | A14 | tests/travel.test.ts; tests/travel-optional.test.ts; tests/travel-limits.test.ts | 固定返程及两地日期 UI |
-| A15 | tests/constraints.test.ts | 三主题端到端 |
+| A15 | tests/constraints.test.ts | e2e/oracle-constraints.spec.ts；最终复测 |
 | A16 | tests/group-calendar.test.ts | 列表与详情一致 |
 | A17 | e2e/visit.spec.ts | 问卜与择日同条件一致 |
 | A18 | tests/group-calendar.test.ts; tests/group-windows.test.ts; tests/group-travel.test.ts; e2e/travel-limits.spec.ts | 同屏成员排列与时段输入 |
-| A19 | tests/acceptance-core.test.ts | 问卜 UI |
+| A19 | tests/acceptance-core.test.ts | e2e/oracle-constraints.spec.ts；最终复测 |
 | A20 | tests/journal.test.ts; tests/pinned-records.test.ts; e2e/storage.spec.ts | 四次反馈分母及删除后重算 |
 | A21 | tests/share-status.test.ts; e2e/smoke.spec.ts; e2e/share-preview.spec.ts | 图片视觉检查；最终候选复测 |
 | A22 | tests/worker.test.ts; e2e/outage.spec.ts | 跨日、真实升级坏包、反馈保留 |
@@ -26,7 +26,7 @@
 | 编号 | 已有证据入口 | 尚需核验或补齐 |
 |---|---|---|
 | D01 | vercel.json; README.md | 实际 Vercel 一键部署 |
-| D02 | .github/workflows/ci.yml | 改端口、重建、ARM64 |
+| D02 | .github/workflows/ci.yml | 已在 51094503260 验证；最终候选复测 |
 | D03 | CI 确定性构建; e2e/security.spec.ts | 两端实际对照 |
 | D04 | 领域单元测试 | 两端结构化结果及页面对照 |
 | D05 | e2e/outage.spec.ts; manifest | HTTPS 真机安装及离线重开 |
@@ -49,3 +49,7 @@
 - `b0880449`：Actions 51090421180 构建、Docker、真实源站中断通过；单日旅行 E2E 三浏览器因重复可访问名称失败。
 - `13ee47e1`：Actions 51091193426 类型及单元测试通过，Vue 模板编译失败。
 - `5ab81be1`：Actions 51092262750 已通过类型、单元、安全、构建、确定性及 Docker 检查；浏览器与断网结果尚未确认。以上失败不得视为已关闭，须最终候选全绿。
+
+- `a62f38f8`：Actions [51094503260](https://github.com/NTLx/LifeRoll/actions/runs/51094503260) 全部成功，包括 AMD64、原生 ARM64、自定义端口重建、三浏览器与真实源站中断。关闭此前 CI 失败记录，但不替代后续候选验证。
+- `8253db68`：Actions 51098297471 三浏览器 E2E 已通过（含主题管理与参照时区），完整运行结果尚待核验。
+- 新增 `e2e/suggestion-cycle.spec.ts`：建议游标、标题、公共签稳定性及条件变更；待 CI。
