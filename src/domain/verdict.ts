@@ -13,7 +13,7 @@ export function verdict(date:string,a:Activity,c:Context){
  const available=check(c.minutes,'minutes')
  const shortfall=c.minutes===undefined?0:Math.max(0,minutes-available)
  if(shortfall)excluded.push('time_short')
- const status=c.paused?'paused':excluded.length?'excluded':missing.length?'pending':'feasible'
+ const status: 'paused'|'excluded'|'pending'|'feasible'=c.paused?'paused':excluded.length?'excluded':missing.length?'pending':'feasible'
  const n=status==='feasible'?score(day(date),a.tags,a.conflict,c.preference):null
  return {id:a.id,status,minutes,shortfall,missing,excluded,score:n,grade:n===null?null:grade(n)}
 }
