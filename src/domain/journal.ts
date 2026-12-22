@@ -1,5 +1,5 @@
 import {civilDay} from './day'
-export interface Entry {date:string;rules?:string;content?:string;activity?:string;theme?:string;taskDone?:boolean;feedback?:'神准'|'有点准'|'完全不准'|'我偏要逆天改命';outcome?:'如愿'|'没如愿'|'未定';action?:'照着做了'|'另有安排'|'没做'}
+export interface Entry {date:string;snapshot?:{headline:string;primary:string;secondary:string;conflict:string;grade:string;task:string};rules?:string;content?:string;activity?:string;theme?:string;taskDone?:boolean;feedback?:'神准'|'有点准'|'完全不准'|'我偏要逆天改命';outcome?:'如愿'|'没如愿'|'未定';action?:'照着做了'|'另有安排'|'没做'}
 export type Journal=Record<string,Entry>
 export function saveEntry(j:Journal,entry:Entry,today:string):Journal{
  if(civilDay(entry.date)>civilDay(today))throw new RangeError('future entry')
