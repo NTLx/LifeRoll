@@ -1,0 +1,15 @@
+import {test,expect} from '@playwright/test'
+test('appearance persists and date navigation is reversible',async({page})=>{
+ await page.goto('/')
+ const date=page.getByLabel('参照日期')
+ const original=await date.inputValue()
+ await page.getByRole('button',{name:'前一天'}).click()
+ await expect(date).not.toHaveValue(original)
+ await page.getByRole('button',{name:'后一天'}).click()
+ await expect(date).toHaveValue(original)
+ await page.getByRole('link',{name:'我的'}).click()
+ await page.getByLabel('外观').selectOption('dark')
+ await expect(page.locator('html')).toHaveAttribute('data-appearance','dark')
+ await page.reload()
+ await expect(page.locator('html')).toHaveAttribute('data-appearance','dark')
+})

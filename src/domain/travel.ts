@@ -16,6 +16,7 @@ export function elapsed(start:Moment,end:Moment){const n=instant(end)-instant(st
 export interface Segment {id:string;start:Moment;end:Moment;fixed?:boolean;required?:boolean;condition:'confirmed'|'unknown'|'blocked';activity?:Activity;main?:boolean;dependsOn?:string[]}
 export function itinerary(segments:readonly Segment[],shift=0,core?:string){
  const issues:string[]=[],missing:string[]=[],paused:string[]=[],scores:{id:string;date:string;score:number}[]=[]
+ if(!segments.length)missing.push('segments')
  let previous=-Infinity
  const seen=new Set<string>()
  for(const s of segments){
@@ -32,6 +33,7 @@ export function itinerary(segments:readonly Segment[],shift=0,core?:string){
  if(s.activity&&s.main)scores.push({id:s.id,date:start.date,score:score(day(start.date),s.activity.tags,s.activity.conflict)})
  seen.add(s.id)
  }
+ if(core&&!scores.some(s=>s.id===core))missing.push('core')
  const status=paused.length?'paused':issues.length?'excluded':missing.length?'pending':'feasible'
  const main=core?scores.filter(s=>s.id===core):scores
  const daily=new Map<string,number>()
