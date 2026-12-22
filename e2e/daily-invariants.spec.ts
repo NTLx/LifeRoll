@@ -11,7 +11,7 @@ test('A01–A03 public folio is stable and midnight preserves old detail',async(
  await page.clock.fastForward(60000)
  await expect(page.getByRole('button',{name:'查看今日 2026-12-22'})).toBeVisible()
  await expect(date).toHaveValue('2026-12-21')
- await expect(folio).toHaveText(before)
+ await expect(folio).toHaveText(before,{useInnerText:true})
  await page.getByRole('button',{name:'查看今日 2026-12-22'}).click()
  await expect(date).toHaveValue('2026-12-22')
  await expect(folio.locator('h1')).toHaveText('探路吉')
@@ -20,7 +20,7 @@ test('A01–A03 public folio is stable and midnight preserves old detail',async(
  await expect(page.locator('button[aria-pressed]')).toHaveCount(6)
  const current=await folio.innerText()
  await page.reload()
- await expect(folio).toHaveText(current)
+ await expect(folio).toHaveText(current,{useInnerText:true})
 })
 test('A04 zodiac changes annotation, not public grade or hard constraints',async({page})=>{
  await page.clock.install({time:new Date('2026-12-22T04:00:00Z')})
