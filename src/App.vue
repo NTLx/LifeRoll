@@ -25,7 +25,7 @@ const clockDaySafe=computed(()=>ordinaryDay(date.value,zone))
 const personalWindow=computed(()=>{if(!clockDaySafe.value||(personalNextDay.value&&!ordinaryDay(addDays(date.value,1),zone)))return undefined;const a=parseClock(personalStart.value),b=parseClock(personalEnd.value)+(personalNextDay.value?1440:0);return Number.isFinite(a)&&Number.isFinite(b)&&b>a&&b-a<=1440?[[a,b] as const]:undefined})
 const travelPaused=ref(false)
 const outbound=ref<number|''>(''),inbound=ref<number|''>(''),buffer=ref<number|''>(''),transfer=ref<number|''>('')
-const editorial=computed(()=>({...dailyContent(date.value),...(!shared.value&&journal.value[date.value]?.snapshot?{headline:journal.value[date.value].snapshot!.headline,task:journal.value[date.value].snapshot!.task}:{})}))
+const editorial=computed(()=>({...dailyContent(date.value),...(!shared.value&&journal.value[date.value]?.snapshot?{...journal.value[date.value].snapshot!.editorial,headline:journal.value[date.value].snapshot!.headline,task:journal.value[date.value].snapshot!.task}:{})}))
 const daily=computed(()=>{const d=day(date.value),s=!shared.value?journal.value[date.value]?.snapshot:undefined;return s?{...d,primary:s.primary,secondary:s.secondary,conflict:s.conflict,grade:s.grade}:d}),profile=computed(()=>zodiacs.find(z=>z.name===zodiac.value))
 const number=(v:number|'')=>v===''?undefined:v
 const context=computed(()=>({windows:personalWindow.value,windowUnconfirmed:Boolean(personalStart.value||personalEnd.value)&&!personalWindow.value,paused:theme.value==='travel'&&travelPaused.value,people:number(people.value),cooperativeOnly:theme.value==='tabletop'&&cooperativeOnly.value,hostOutsidePlayers:theme.value==='tabletop'&&hostOutsidePlayers.value,alone:alone.value,quietOnly:quietOnly.value,indoorOnly:theme.value==='travel'&&indoorOnly.value,audioAllowed:audioAllowed.value,rounds:rounds.value,reset:number(reset.value),setup:number(setup.value),play:number(play.value),cleanup:number(cleanup.value),allowedIds:theme.value==='tabletop'&&limitBoxes.value?boxes.value:undefined,minutes:number(minutes.value),preference:preference.value||undefined,zodiacPreference:profile.value?.preference,confirmed:confirmed.value,denied:denied.value,outbound:number(outbound.value),inbound:number(inbound.value),buffer:number(buffer.value),transfer:number(transfer.value)}))
@@ -76,7 +76,7 @@ function applyAppearance(){document.documentElement.dataset.appearance=appearanc
 async function markVisit(){
  if(!storageReady.value||!recording.value||shared.value||route.value!=='today'||date.value!==latest.value||journal.value[date.value])return
  const target=date.value,d=day(target),e=dailyContent(target)
- const initial={date:target,snapshot:{headline:e.headline,primary:d.primary,secondary:d.secondary,conflict:d.conflict,grade:d.grade,task:e.task}};if(temporaryStorage.value){journal.value=saveEntry(journal.value,initial,today());return}try{const state=await visit(initial,today(),epoch.value);journal.value=state.journal}catch{storageError.value=true}
+ const initial={date:target,snapshot:{headline:e.headline,primary:d.primary,secondary:d.secondary,conflict:d.conflict,grade:d.grade,task:e.task,editorial:e}};if(temporaryStorage.value){journal.value=saveEntry(journal.value,initial,today());return}try{const state=await visit(initial,today(),epoch.value);journal.value=state.journal}catch{storageError.value=true}
 }
 watch([storageReady,route,date,shared],()=>{void markVisit()})
 type InstallEvent=Event & {prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>}
