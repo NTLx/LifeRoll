@@ -1,9 +1,10 @@
 import {day,score,grade,type Style} from './day'
 import {earliest,normalize,type Window} from './windows'
 import type {Activity} from '../content/activities'
-export interface Context {windows?:readonly Window[];people?:number;hostOutsidePlayers?:boolean;cooperativeOnly?:boolean;alone?:boolean;quietOnly?:boolean;indoorOnly?:boolean;audioAllowed?:boolean;allowedIds?:readonly string[];setup?:number;play?:number;cleanup?:number;minutes?:number;preference?:Style;zodiacPreference?:Style;rounds?:number;reset?:number;outbound?:number;inbound?:number;buffer?:number;transfer?:number;paused?:boolean;denied?:readonly string[];confirmed?:readonly string[]}
+export interface Context {windowUnconfirmed?:boolean;windows?:readonly Window[];people?:number;hostOutsidePlayers?:boolean;cooperativeOnly?:boolean;alone?:boolean;quietOnly?:boolean;indoorOnly?:boolean;audioAllowed?:boolean;allowedIds?:readonly string[];setup?:number;play?:number;cleanup?:number;minutes?:number;preference?:Style;zodiacPreference?:Style;rounds?:number;reset?:number;outbound?:number;inbound?:number;buffer?:number;transfer?:number;paused?:boolean;denied?:readonly string[];confirmed?:readonly string[]}
 export function verdict(date:string,a:Activity,c:Context){
  const missing:string[]=[],excluded:string[]=[]
+ if(c.windowUnconfirmed)missing.push('window_confirmation')
  const check=(v:number|undefined,key:string,min=0)=>{if(v===undefined){missing.push(key);return 0}if(!Number.isSafeInteger(v)||v<min){excluded.push(key+'_invalid');return 0}return v}
  let minutes=a.minutes
  if(a.minPeople!==undefined){const n=check(c.people,'people',1)-(a.id==='B04'&&c.hostOutsidePlayers?1:0);if(c.people!==undefined&&(n<a.minPeople||n>(a.maxPeople??n)))excluded.push('people_range')}
