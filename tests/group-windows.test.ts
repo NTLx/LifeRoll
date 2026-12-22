@@ -22,3 +22,10 @@ test('member veto overrides confirmation',()=>{
  expect(r[0].verdict.excluded).toContain('deception')
  expect(r[0].slot).toBeNull()
 })
+
+test('activity beginning after midnight uses next civil day score',()=>{
+ const members=Array.from({length:4},()=>({windows:[[1450,1520]] as const}))
+ const r=groupRank('2026-12-22',items,members,{})
+ const next=groupRank('2026-12-23',items,Array.from({length:4},()=>({windows:[[10,80]] as const})),{})
+ expect(r.map(x=>[x.activity.id,x.activityDate,x.verdict.score])).toEqual(next.map(x=>[x.activity.id,'2026-12-23',x.verdict.score]))
+})
