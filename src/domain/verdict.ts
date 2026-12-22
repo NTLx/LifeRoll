@@ -1,15 +1,21 @@
 import {day,score,grade,type Style} from './day'
 import type {Activity} from '../content/activities'
-export interface Context {people?:number;minutes?:number;preference?:Style;zodiacPreference?:Style;rounds?:number;reset?:number;outbound?:number;inbound?:number;buffer?:number;transfer?:number;paused?:boolean;denied?:readonly string[];confirmed?:readonly string[]}
+export interface Context {people?:number;hostOutsidePlayers?:boolean;cooperativeOnly?:boolean;alone?:boolean;quietOnly?:boolean;indoorOnly?:boolean;audioAllowed?:boolean;allowedIds?:readonly string[];setup?:number;play?:number;cleanup?:number;minutes?:number;preference?:Style;zodiacPreference?:Style;rounds?:number;reset?:number;outbound?:number;inbound?:number;buffer?:number;transfer?:number;paused?:boolean;denied?:readonly string[];confirmed?:readonly string[]}
 export function verdict(date:string,a:Activity,c:Context){
  const missing:string[]=[],excluded:string[]=[]
  const check=(v:number|undefined,key:string,min=0)=>{if(v===undefined){missing.push(key);return 0}if(!Number.isSafeInteger(v)||v<min){excluded.push(key+'_invalid');return 0}return v}
  let minutes=a.minutes
- if(a.minPeople!==undefined){const n=check(c.people,'people',1);if(c.people!==undefined&&(n<a.minPeople||n>(a.maxPeople??n)))excluded.push('people_range')}
- if(a.theme==='tabletop'){const rounds=check(c.rounds??1,'rounds',1);minutes=(a.setup??0)+rounds*(a.play??0)+(rounds>1?(rounds-1)*check(c.reset,'reset'):0)+(a.cleanup??0)}
+ if(a.minPeople!==undefined){const n=check(c.people,'people',1)-(a.id==='B04'&&c.hostOutsidePlayers?1:0);if(c.people!==undefined&&(n<a.minPeople||n>(a.maxPeople??n)))excluded.push('people_range')}
+ if(a.theme==='tabletop'){const rounds=check(c.rounds??1,'rounds',1);minutes=check(c.setup??a.setup??0,'setup')+rounds*check(c.play??a.play??0,'play',1)+(rounds>1?(rounds-1)*check(c.reset,'reset'):0)+check(c.cleanup??a.cleanup??0,'cleanup')}
  if(a.theme==='travel'){minutes+=check(c.outbound,'outbound')+check(c.inbound,'inbound')+check(c.buffer,'buffer')+(a.id==='T06'?check(c.transfer,'transfer'):0);if(!c.confirmed?.includes('travel_conditions'))missing.push('travel_conditions')}
  const requirements:Record<string,string[]>={B04:['host','speech','deception','elimination'],B03:['speech'],B05:['large_table','teacher'],B06:['competition'],B08:['competition'],B09:['saved_game','consent'],G07:['ranked'],W02:['collaboration'],S02:['consent'],S03:['consent'],E03:['consent']}
  for(const k of requirements[a.id]??[]){if(c.denied?.includes(k))excluded.push(k);else if(!c.confirmed?.includes(k))missing.push(k)}
+ if(c.allowedIds&&!c.allowedIds.includes(a.id))excluded.push('not_available')
+ if(c.cooperativeOnly&&a.theme==='tabletop'&&!['B01','B02','B09'].includes(a.id))excluded.push('cooperative_only')
+ if(c.alone&&['W02','S01','S02','S03','S04','E03'].includes(a.id))excluded.push('alone')
+ if(c.audioAllowed===false&&['E01','E04'].includes(a.id))excluded.push('audio')
+ if(c.quietOnly&&['B03','B04','E04'].includes(a.id))excluded.push('quiet')
+ if(c.indoorOnly&&['T01','T04'].includes(a.id))excluded.push('indoor')
  const available=check(c.minutes,'minutes')
  const shortfall=c.minutes===undefined?0:Math.max(0,minutes-available)
  if(shortfall)excluded.push('time_short')
