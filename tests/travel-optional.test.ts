@@ -6,3 +6,5 @@ const b:Segment={id:'b',start:m('10:00'),end:m('11:00'),condition:'blocked',requ
 test('explicit optional omission excludes cost and blocked condition',()=>expect(itinerary([a,b],0,undefined,{budget:50,currency:'CNY'})).toMatchObject({status:'feasible',omitted:['b']}))
 test('fixed or required segments cannot be omitted',()=>{expect(itinerary([a,{...b,fixed:true}]).status).toBe('paused');expect(itinerary([a,{...b,required:true,condition:'confirmed'}]).status).toBe('excluded')})
 test('dependent required segment cannot silently survive omitted prerequisite',()=>expect(itinerary([a,b,{...a,id:'c',start:m('11:00'),end:m('12:00'),dependsOn:['b']}]).status).toBe('excluded'))
+
+test('duplicate IDs cannot be concealed by omission',()=>expect(()=>itinerary([a,{...b,id:'a'}])).toThrow('duplicate segment'))
