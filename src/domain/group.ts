@@ -1,4 +1,5 @@
 import {day,score,grade,type Style} from './day'
+import {addDays} from './calendar'
 import {verdict,type Context} from './verdict'
 import {intersect,normalize,earliest,type Window} from './windows'
 import type {Activity} from '../content/activities'
@@ -12,8 +13,10 @@ export function groupRank(date:string,items:readonly Activity[],members:readonly
  const c={...context,people:members.length,minutes:minutes===undefined?undefined:minutes,preference:undefined,denied:[...new Set([...(context.denied??[]),...members.flatMap(m=>m.denied??[])])].sort()}
  return items.map(activity=>{
  const v=verdict(date,activity,c),m=members.filter(x=>x.preference!==undefined).length,k=members.filter(x=>x.preference!==undefined&&activity.tags.includes(x.preference)).length,z=members.filter(x=>x.zodiacPreference!==undefined&&activity.tags.includes(x.zodiacPreference)).length
- const d=day(date),base=score(d,activity.tags,activity.conflict),bonus=m>0&&2*k>m?1:0
+ const slot=v.status==='feasible'&&windows&&v.minutes>0?earliest(windows,v.minutes):null
+ const activityDate=slot?addDays(date,Math.floor(slot[0]/1440)):date
+ const d=day(activityDate),base=score(d,activity.tags,activity.conflict),bonus=m>0&&2*k>m?1:0
  const n=v.status==='feasible'?(activity.conflict===d.conflict?Math.min(-1,base+bonus):base+bonus):null
- return {activity,verdict:{...v,score:n,grade:n===null?null:grade(n)},m,k,z,slot:v.status==='feasible'&&windows&&v.minutes>0?earliest(windows,v.minutes):null}
+ return {activity,verdict:{...v,score:n,grade:n===null?null:grade(n)},m,k,z,slot,activityDate}
  }).sort((a,b)=>['feasible','pending','excluded','paused'].indexOf(a.verdict.status)-['feasible','pending','excluded','paused'].indexOf(b.verdict.status)||(b.verdict.score??-999)-(a.verdict.score??-999)||b.k-a.k||b.z-a.z||a.activity.id.localeCompare(b.activity.id))
 }
