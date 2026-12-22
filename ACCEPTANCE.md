@@ -8,14 +8,14 @@
 | A02 | tests/daily.test.ts; e2e/appearance.spec.ts | 筛选顺序与完整签文一致性 |
 | A03 | e2e/appearance.spec.ts | 模拟真实跨日及旧详情 |
 | A04 | src/content/zodiac.ts | 三种资料切换端到端 |
-| A05–A06 | tests/acceptance-core.test.ts | 最终 CI |
-| A07–A10 | tests/domain.test.ts; tests/activities.test.ts; tests/constraints.test.ts; tests/tendency.test.ts; tests/personal-window.test.ts; tests/time-safety.test.ts | UI 时间账、结束时刻与主持切换 |
-| A11–A13 | tests/activities.test.ts; tests/acceptance-core.test.ts; tests/constraints.test.ts | UI 旅行约束 |
-| A14 | tests/travel.test.ts | 固定返程及两地日期 UI |
+| A05–A06 | tests/acceptance-core.test.ts; tests/game-context.test.ts | 最终 CI |
+| A07–A10 | tests/domain.test.ts; tests/activities.test.ts; tests/constraints.test.ts; tests/tendency.test.ts; tests/personal-window.test.ts; tests/time-safety.test.ts; tests/game-context.test.ts | UI 时间账、结束时刻与主持切换 |
+| A11–A13 | tests/activities.test.ts; tests/acceptance-core.test.ts; tests/constraints.test.ts; tests/travel-parity.test.ts; tests/travel-limits.test.ts; e2e/travel-limits.spec.ts | 最终浏览器复测 |
+| A14 | tests/travel.test.ts; tests/travel-optional.test.ts; tests/travel-limits.test.ts | 固定返程及两地日期 UI |
 | A15 | tests/constraints.test.ts | 三主题端到端 |
 | A16 | tests/group-calendar.test.ts | 列表与详情一致 |
 | A17 | e2e/visit.spec.ts | 问卜与择日同条件一致 |
-| A18 | tests/group-calendar.test.ts; tests/group-windows.test.ts | 同屏成员排列与时段输入 |
+| A18 | tests/group-calendar.test.ts; tests/group-windows.test.ts; tests/group-travel.test.ts; e2e/travel-limits.spec.ts | 同屏成员排列与时段输入 |
 | A19 | tests/acceptance-core.test.ts | 问卜 UI |
 | A20 | tests/journal.test.ts; tests/pinned-records.test.ts; e2e/storage.spec.ts | 四次反馈分母及删除后重算 |
 | A21 | tests/share-status.test.ts; e2e/smoke.spec.ts; e2e/share-preview.spec.ts | 图片视觉检查；最终候选复测 |
@@ -44,3 +44,8 @@
 ## 中间验证记录
 
 - `98b56661`：Actions 51083069225 全部成功（含三浏览器分享预览及真实源站中断）。该证据不替代最终候选复测。
+
+- `7bcdef1a`：Actions 51087207353 全部成功（单日与多日旅行统一约束）。
+- `b0880449`：Actions 51090421180 构建、Docker、真实源站中断通过；单日旅行 E2E 三浏览器因重复可访问名称失败。
+- `13ee47e1`：Actions 51091193426 类型及单元测试通过，Vue 模板编译失败。
+- `5ab81be1`：Actions 51092262750 已通过类型、单元、安全、构建、确定性及 Docker 检查；浏览器与断网结果尚未确认。以上失败不得视为已关闭，须最终候选全绿。
