@@ -10,6 +10,8 @@ export function verdict(date:string,a:Activity,c:Context){
  if(a.theme==='travel'){minutes+=check(c.outbound,'outbound')+check(c.inbound,'inbound')+check(c.buffer,'buffer')+(a.id==='T06'?check(c.transfer,'transfer'):0);if(!c.confirmed?.includes('travel_conditions'))missing.push('travel_conditions')}
  const requirements:Record<string,string[]>={B04:['host','speech','deception','elimination'],B03:['speech'],B05:['large_table','teacher'],B06:['competition'],B08:['competition'],B09:['saved_game','consent'],G07:['ranked'],W02:['collaboration'],S02:['consent'],S03:['consent'],E03:['consent']}
  for(const k of requirements[a.id]??[]){if(c.denied?.includes(k))excluded.push(k);else if(!c.confirmed?.includes(k))missing.push(k)}
+ if(a.id==='B04'&&c.hostOutsidePlayers===false)excluded.push('host')
+ if(a.theme==='travel'&&c.denied?.includes('travel_conditions'))excluded.push('travel_conditions')
  if(c.allowedIds&&!c.allowedIds.includes(a.id))excluded.push('not_available')
  if(c.cooperativeOnly&&a.theme==='tabletop'&&!['B01','B02','B09'].includes(a.id))excluded.push('cooperative_only')
  if(c.alone&&['W02','S01','S02','S03','S04','E03'].includes(a.id))excluded.push('alone')
@@ -20,7 +22,7 @@ export function verdict(date:string,a:Activity,c:Context){
  const shortfall=c.minutes===undefined?0:Math.max(0,minutes-available)
  if(shortfall)excluded.push('time_short')
  const status: 'paused'|'excluded'|'pending'|'feasible'=c.paused?'paused':excluded.length?'excluded':missing.length?'pending':'feasible'
- const n=status==='feasible'?score(day(date),a.tags,a.conflict,c.preference):null
+ const n=(status==='feasible'||status==='pending')?score(day(date),a.tags,a.conflict,c.preference):null
  return {id:a.id,status,minutes,shortfall,missing,excluded,score:n,grade:n===null?null:grade(n)}
 }
 export function rank(date:string,items:readonly Activity[],c:Context){
