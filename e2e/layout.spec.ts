@@ -14,3 +14,17 @@ test('A24 keyboard skip link moves focus to main',async({page})=>{
  await page.keyboard.press('Enter')
  await expect(page.getByRole('main')).toBeFocused()
 })
+
+test('A24 reflow at equivalent 200 percent zoom and keyboard navigation',async({page})=>{
+ // A 640 CSS pixel viewport represents a 1280 pixel window at 200% zoom.
+ await page.setViewportSize({width:640,height:450})
+ await page.goto('/')
+ for(const name of ['今日','择日','合签','我的']){
+  const link=page.getByRole('navigation',{name:'主导航'}).getByRole('link',{name,exact:true})
+  await link.focus()
+  await expect(link).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeVisible()
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+ }
+})
