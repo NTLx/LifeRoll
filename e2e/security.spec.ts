@@ -24,3 +24,28 @@ test('theme inputs remain isolated and restore on return',async({page})=>{
  await page.getByRole('button',{name:'旅行',exact:true}).click()
  await expect(page.getByLabel('参与人数')).toHaveValue('2')
 })
+
+test('D07 private filters never leave the browser or persist across reload',async({page})=>{
+ const requests:{url:string;method:string;body:string|null}[]=[]
+ page.on('request',r=>requests.push({url:r.url(),method:r.method(),body:r.postData()}))
+ await page.goto('/')
+ await page.getByLabel('参与人数').fill('7')
+ await page.getByLabel('可用分钟').fill('137')
+ await page.getByRole('button',{name:'旅行',exact:true}).click()
+ await page.getByLabel('参与人数').fill('3')
+ await page.getByLabel('可用分钟').fill('193')
+ await page.getByRole('link',{name:'我的',exact:true}).click()
+ await page.getByRole('link',{name:'今日',exact:true}).click()
+ await expect(page.getByLabel('可用分钟')).toHaveValue('193')
+ await page.reload()
+ await expect(page.getByLabel('参与人数')).toHaveValue('')
+ await expect(page.getByLabel('可用分钟')).toHaveValue('')
+ const origin=new URL(page.url()).origin
+ for(const r of requests){
+  expect(new URL(r.url).origin).toBe(origin)
+  expect(r.method).toBe('GET')
+  expect(r.body).toBeNull()
+  expect(new URL(r.url).search).toBe('')
+ }
+ expect(new URL(page.url()).hash).not.toMatch(/137|193/)
+})
