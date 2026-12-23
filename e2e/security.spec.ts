@@ -1,0 +1,51 @@
+import {test,expect} from '@playwright/test'
+test('production security headers and no CSP violations',async({page,request})=>{
+ const response=await request.get('/')
+ expect(response.headers()['content-security-policy']).toContain("script-src 'self'")
+ expect(response.headers()['x-content-type-options']).toBe('nosniff')
+ expect(response.headers()['referrer-policy']).toBe('no-referrer')
+ await page.addInitScript(()=>{document.addEventListener('securitypolicyviolation',e=>{document.documentElement.dataset.cspViolation=e.violatedDirective})})
+ await page.goto('/')
+ await expect(page.getByRole('heading',{name:'今天想做什么'})).toBeVisible()
+ await expect(page.locator('html')).not.toHaveAttribute('data-csp-violation',/.+/)
+ expect((await request.get('/healthz.json')).headers()['cache-control']).toContain('no-store')
+ expect((await request.get('/missing')).status()).toBe(404)
+})
+test('theme inputs remain isolated and restore on return',async({page})=>{
+ await page.goto('/')
+ await page.getByLabel('参与人数').fill('4')
+ await page.getByLabel('可用分钟').fill('60')
+ await page.getByRole('button',{name:'旅行',exact:true}).click()
+ await expect(page.getByLabel('参与人数')).toHaveValue('')
+ await page.getByLabel('参与人数').fill('2')
+ await page.getByRole('button',{name:'桌游',exact:true}).click()
+ await expect(page.getByLabel('参与人数')).toHaveValue('4')
+ await expect(page.getByLabel('可用分钟')).toHaveValue('60')
+ await page.getByRole('button',{name:'旅行',exact:true}).click()
+ await expect(page.getByLabel('参与人数')).toHaveValue('2')
+})
+
+test('D07 private filters never leave the browser or persist across reload',async({page})=>{
+ const requests:{url:string;method:string;body:string|null}[]=[]
+ page.on('request',r=>requests.push({url:r.url(),method:r.method(),body:r.postData()}))
+ await page.goto('/')
+ await page.getByLabel('参与人数').fill('7')
+ await page.getByLabel('可用分钟').fill('137')
+ await page.getByRole('button',{name:'旅行',exact:true}).click()
+ await page.getByLabel('参与人数').fill('3')
+ await page.getByLabel('可用分钟').fill('193')
+ await page.getByRole('link',{name:'我的',exact:true}).click()
+ await page.getByRole('link',{name:'今日',exact:true}).click()
+ await expect(page.getByLabel('可用分钟')).toHaveValue('193')
+ await page.reload()
+ await expect(page.getByLabel('参与人数')).toHaveValue('')
+ await expect(page.getByLabel('可用分钟')).toHaveValue('')
+ const origin=new URL(page.url()).origin
+ for(const r of requests){
+  expect(new URL(r.url).origin).toBe(origin)
+  expect(r.method).toBe('GET')
+  expect(r.body).toBeNull()
+  expect(new URL(r.url).search).toBe('')
+ }
+ expect(new URL(page.url()).hash).not.toMatch(/137|193/)
+})

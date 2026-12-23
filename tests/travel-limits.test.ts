@@ -1,0 +1,5 @@
+import {test,expect} from 'vitest'
+import {itinerary,compareTrips,type Segment} from '../src/domain/travel'
+const s:Segment={id:'a',start:{date:'2026-12-22',time:'09:00',zone:'Asia/Shanghai',offset:'+08:00'},end:{date:'2026-12-22',time:'10:00',zone:'Asia/Shanghai',offset:'+08:00'},condition:'confirmed',cost:100,currency:'CNY',walkingMinutes:30,accessible:true}
+test('budget, walking and accessibility are hard limits',()=>{expect(itinerary([s],0,undefined,{budget:99,currency:'CNY'}).status).toBe('excluded');expect(itinerary([s],0,undefined,{budget:100,currency:'USD'}).status).toBe('pending');expect(itinerary([s],0,undefined,{walkingMinutes:29}).status).toBe('excluded');expect(itinerary([{...s,accessible:false}],0,undefined,{accessible:true}).status).toBe('excluded');expect(itinerary([s],0,undefined,{budget:100,currency:'CNY',walkingMinutes:30,accessible:true}).status).toBe('feasible')})
+test('transport-only dates are feasible but not ranked by luck',()=>{const r=compareTrips([s],[0,1]);expect(r.results.every(x=>x.status==='feasible'&&x.minimum===null)).toBe(true);expect(r.recommended).toEqual([])})

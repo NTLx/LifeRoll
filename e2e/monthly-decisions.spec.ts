@@ -1,0 +1,61 @@
+import {test,expect} from '@playwright/test'
+
+test.use({timezoneId:'Asia/Shanghai'})
+test('A20: daily edits, four outcomes and deletion recompute the known denominator',async({page})=>{
+ const me=page.getByRole('link',{name:'我的',exact:true})
+ const report=page.getByText(/^看签 /)
+ const date=page.getByLabel('记录日期')
+ const finish=page.getByRole('button',{name:'完成每日任务',exact:true})
+ const undo=page.getByRole('button',{name:'撤销任务完成',exact:true})
+ for(const [index,outcome] of ['如愿','如愿','没如愿','未定'].entries()){
+  const day='2026-12-'+(22+index)
+  await page.clock.setFixedTime(new Date(day+'T04:00:00Z'))
+  await page.goto('/?visit='+day+'#/today')
+  await expect(page.getByLabel('参照日期')).toHaveValue(day)
+  await page.getByLabel('参与人数').fill('4')
+  await page.getByLabel('可用分钟').fill('60')
+  await expect(page.getByRole('button',{name:'今天就它'}).first()).toBeVisible()
+  if(index===0){
+   const choose=(name:string)=>page.locator('article').filter({has:page.getByRole('heading',{name,exact:true})}).getByRole('button',{name:'今天就它'})
+   await page.getByRole('button',{name:'展开全部玩法与限制'}).click()
+   await choose('合作探案').click()
+   await expect(page.getByText('已选为主活动')).toBeVisible()
+   page.once('dialog',d=>d.accept())
+   await choose('合作拼图').click()
+   await expect(page.locator('article').filter({hasText:'合作拼图'}).getByText('已选为主活动')).toBeVisible()
+  }
+  await me.click()
+  await expect(date).toHaveValue(day)
+  await expect(report).toContainText('看签 '+(index+1)+' 天')
+  if(index===0){
+   await expect(page.getByText('主活动：B02',{exact:true})).toBeVisible()
+   await finish.click()
+   await expect(report).toContainText('任务 1 天')
+   await undo.click()
+   await expect(report).toContainText('任务 0 天')
+   await finish.click()
+   await expect(report).toContainText('任务 1 天')
+  }
+  await page.getByRole('combobox',{name:'反馈',exact:true}).selectOption({label:'我偏要逆天改命'})
+  await expect(report).toContainText('逆天改命 '+(index+1)+' 次')
+  if(outcome!=='未定'){
+   await page.getByRole('combobox',{name:'结果',exact:true}).selectOption({label:outcome})
+   await expect(report).toContainText('未定 0 次')
+  }
+ }
+ await page.reload()
+ await expect(report).toHaveText('看签 4 天 · 任务 1 天 · 逆天改命 4 次 · 如愿 2 次 · 未定 1 次')
+ await expect(page.getByText(/已知结果如愿率：67%/)).toBeVisible()
+ await date.fill('2026-12-24')
+ await expect(page.getByRole('combobox',{name:'结果',exact:true})).toHaveValue('没如愿')
+ page.once('dialog',d=>d.accept())
+ await page.getByRole('button',{name:'删除当日记录'}).click()
+ await expect(report).toHaveText('看签 3 天 · 任务 1 天 · 逆天改命 3 次 · 如愿 2 次 · 未定 1 次')
+ await expect(page.getByText(/已知结果如愿率：100%/)).toBeVisible()
+ page.once('dialog',d=>d.accept())
+ await page.getByRole('button',{name:'删除全部记录'}).click()
+ await expect(page.getByText('这个月还没留下记录')).toBeVisible()
+ await page.reload()
+ await expect(page.getByText('这个月还没留下记录')).toBeVisible()
+ await expect(page.getByText(/已知结果如愿率/)).toHaveCount(0)
+})

@@ -1,0 +1,11 @@
+services:
+  web:
+    build: .
+    ports:
+      - '${LIFEROLL_BIND:-127.0.0.1}:${LIFEROLL_PORT:-8080}:8080'
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8080/healthz.json && wget -qO- http://127.0.0.1:8080/ >/dev/null']
+      interval: 10s
+      timeout: 3s
+      retries: 5

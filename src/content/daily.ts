@@ -1,0 +1,6 @@
+import {day,mod,type Style} from '../domain/day'
+const copy:Record<Style,readonly string[]>={'探路':['宜走岔路，忌赶下一场。','给好奇心留一站。','试一条没走过的路。','今天不必照着攻略走。'],'合拍':['让每个人都有决定权。','先听完再拍板。','把选择交给伙伴。','轮流做一次领路人。'],'回味':['重访一件熟悉的乐事。','和上次的自己比。','翻开旧存档。','给旧爱好一点时间。'],'轻装':['只留一件主菜。','少准备，早点开始。','今天不必面面俱到。','把清单缩短一半。'],'攻坚':['先约定停点。','只解决一个难点。','给难题完整的时间。','完成一轮就休息。'],'沉浸':['留一整块注意力。','关掉无关提醒。','慢慢读完一章。','只打开一个窗口。'],'即兴':['允许中途换玩法。','试一个陌生搭配。','给计划留个问号。','换一种开场方式。'],'收尾':['到点就收。','关掉一个旧待办。','给故事写个句号。','把未完的一页读完。']}
+const tasks=['找一个经常路过却从没留意过的细节，给它取个名字。','让别人先做一次决定。','记下一件值得重访的小事。','删掉一项不必要的安排。','为一件难事设定停点。','专心做一件事十分钟。','尝试一种平时不会选的方式。','收好一件搁置已久的东西。']
+const styles:Style[]=['探路','合拍','回味','轻装','攻坚','沉浸','即兴','收尾']
+const attributes:Record<string,Style[]>={'灵感':['探路','即兴'],'默契':['合拍'],'耐心':['沉浸','攻坚'],'余裕':['轻装'],'回顾':['回味','收尾']}
+export function dailyContent(date:string){const d=day(date),i=styles.indexOf(d.primary);return {headline:copy[d.primary][mod(d.b,4)],task:tasks[i],item:['穿惯的鞋','水杯','旧笔记','布袋','计时器','耳机','铅笔','书签'][i],color:['松石绿','暖橙','赭石','米白','靛蓝','墨绿','淡紫','灰蓝'][i],number:mod(d.D+6,9)+1,helper:copy[d.secondary][mod(d.b,4)],attributes:Object.entries(attributes).map(([name,tags])=>({name,status:tags.includes(d.primary)?'旺':tags.includes(d.secondary)?'有助':'平'})),remedy:copy[d.primary][0]}}

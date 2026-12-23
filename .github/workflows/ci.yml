@@ -1,0 +1,106 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "${GITHUB_SHA}" in
+            *[!0-9a-f]*) exit 1 ;;
+          esac
+          case "${#GITHUB_SHA}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) exit 1 ;;
+          esac
+          git init --object-format="$format"
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Report dependency audit
+        run: |
+          npm audit --json > audit.json || true
+          node -e 'const a=require("./audit.json"); for(const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fix:v.fixAvailable,via:v.via}))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: audit.json
+      - name: Enforce dependency security gate
+        run: npm audit --audit-level=moderate
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run build
+      - name: Verify deterministic release
+        run: |
+          cp dist/version.json /tmp/liferoll-version.json
+          npm run build
+          cmp /tmp/liferoll-version.json dist/version.json
+          test -s dist/sw.js
+          test -s dist/manifest.webmanifest
+      - run: docker compose up -d --build --wait
+      - run: curl -fsS http://localhost:8080/healthz.json
+      - run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/assets/missing.js)" = 404
+
+      - run: npx playwright install --with-deps chromium firefox webkit
+        id: browsers
+      - run: npm run test:e2e
+
+      - name: Verify real origin outage across all browsers
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        env:
+          LIFEROLL_OUTAGE: '1'
+        run: npx playwright test e2e/outage.spec.ts --workers=1
+      - name: Verify Docker alternate port and rebuild
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: |
+          docker compose down
+          LIFEROLL_PORT=18080 docker compose up -d --build --wait
+          curl -fsS http://localhost:18080/healthz.json
+          curl -fsS http://localhost:18080/version.json > /tmp/docker-version.json
+          cmp dist/version.json /tmp/docker-version.json
+          LIFEROLL_PORT=18080 docker compose down
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "${GITHUB_SHA}" in
+            *[!0-9a-f]*) exit 1 ;;
+          esac
+          case "${#GITHUB_SHA}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) exit 1 ;;
+          esac
+          git init --object-format="$format"
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify native ARM64 Docker
+        run: |
+          test "$(uname -m)" = aarch64
+          docker compose up -d --build --wait
+          curl -fsS http://localhost:8080/healthz.json
+          test "$(docker image inspect "$(docker compose images -q web)" --format '{{.Architecture}}')" = arm64
+      - name: Cleanup
+        if: always()
+        run: docker compose down
